@@ -17,7 +17,7 @@ water-me-now/backend/src/main/resources/application.properties und muss folgende
 
 Der Ordner "ressources" muss auch extra angelegt werden. 
 
-``
+```
 spring.datasource.url=jdbc:postgresql://localhost:DBPORT/plants
 spring.datasource.username=DBUSER
 spring.datasource.password=DBPASSWORD
@@ -44,7 +44,7 @@ mailadressReceiver=MAILADRESS
 
 spring.mail.properties.mail.debug=true
 
-``
+```
 Die Mail-Attribute sind notwendig für den Email-Versand (man kann egal welchen SMTP Provider angeben). 
 Der JWT Key muss selbst erzeugt werden (je nach OS anders)
 
