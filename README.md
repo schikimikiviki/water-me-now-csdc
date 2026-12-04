@@ -10,7 +10,7 @@
 
 ### Start backend
 
-Vor dem 1. Start muss eine leere Postgres Datenbank vorhanden sein. Die Credentials müssen in die "application.properties" file. 
+Vor dem 1. Start muss eine leere Postgres Datenbank vorhanden sein (nur Datenbank, Tables erstellen ist noch nicht notwendig). Die Credentials müssen in die "application.properties" file. 
 Diese File ist NICHT im Git gepusht. Sie muss angelegt werden unter: 
 
 water-me-now/backend/src/main/resources/application.properties und muss folgende Inhalte haben: 
@@ -50,4 +50,3 @@ Der JWT Key muss selbst erzeugt werden (je nach OS anders)
 
 
 Dann kann man das Backend mit maven starten -> wenn alles geklappt hat sieht man im Terminal "Database connection successfull" und kann im browser die seite aufmachen.
-
