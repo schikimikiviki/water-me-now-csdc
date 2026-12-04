@@ -1,20 +1,5 @@
 # Water me now
 
-## How to deploy
-
-1. Backend: mvn clean package locally, then copy jar file to the server
-2. Frontend: First, edit constants.js to have the correct PATHS! Then, run: run npm build and copy the folder to the server.
-
-Deploy a new version:
-
-- make a db dump of the running versison !!
-- backend: after copying the jar file, just restart the service
-- frontend: after creating the folder, just copy it to the correct location, thats it - no need to start it
-
-## Development
-
-You can connect Intellij to the remote version to view your data. Simply start in debug mode and view the domain.
-
 ## Add constraints to db
 
 Show the constraint with:
