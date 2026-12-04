@@ -1,0 +1,6 @@
+.upload-image {
+  min-width: 200px;
+  text-align: right;
+  align-items: end;
+  display: flex;
+}

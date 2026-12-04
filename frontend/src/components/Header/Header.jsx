@@ -1,0 +1,33 @@
+import { useAuth } from '../../AuthContext.jsx';
+
+function Header() {
+  const { isLoggedIn } = useAuth();
+
+  return (
+    <div
+      style={{
+        padding: '30px',
+        top: '0px',
+        border: '2px solid white',
+        borderRadius: '20px',
+        margin: '30px',
+        backgroundColor: '#95b8d1',
+        width: '90vw',
+      }}
+    >
+      <h2 style={{ textAlign: 'right', fontSize: '16px', marginTop: '-15px' }}>
+        Version 1.2
+      </h2>
+      <h1>🪴 water me now 🪴</h1>
+      <hr style={{ width: '500px', marginLeft: '0' }}></hr>
+      <p style={{ fontSize: '22px', marginLeft: '100px' }}>
+        Plant management app
+      </p>
+      <div style={{ textAlign: 'right' }}>
+        You are logged {isLoggedIn ? 'in' : 'out'}
+      </div>
+    </div>
+  );
+}
+
+export default Header;
