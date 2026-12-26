@@ -3,4 +3,5 @@ import { pathToBackend } from '../helpers/constants';
 
 export default axios.create({
   baseURL: pathToBackend,
+  withCredentials: true,
 });

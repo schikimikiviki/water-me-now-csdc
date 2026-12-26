@@ -1,7 +1,12 @@
 import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api/axiosConfig';
 import './Admin.css';
-import { getRequest, patchSomethingWithId } from '../../helpers/functions';
+import {
+  getRequest,
+  patchSomethingWithId,
+  extractErrorMessage,
+} from '../../helpers/functions';
 import AddPest from '../AddPest/AddPest';
 import AddTask from '../AddTask/AddTask';
 import UploadImage from '../UploadImage/UploadImage';
@@ -10,6 +15,7 @@ import { useAuth } from '../../AuthContext.jsx';
 import Gallery from '../Gallery/Gallery.jsx';
 
 function Admin() {
+  const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [warning, setWarning] = useState('');
@@ -26,13 +32,11 @@ function Admin() {
   const [hardiness, setHardiness] = useState('FULLY_HARDY');
   const [hardinessInfo, setHardinessInfo] = useState('');
   const [idealLocation, setIdealLocation] = useState('FULL_SUN');
-  const [watering, setWatering] = useState('ONCE_A_WEEK');
   const [soilType, setSoilType] = useState('CULTIVATION_SOIL');
   const [perennial, setPerennial] = useState(false);
   const [features, setFeatures] = useState([]);
   const [idealPlacement, setIdealPlacement] = useState('INDOORS');
   const [propagation, setPropagation] = useState('');
-  const [fertilization, setFertilization] = useState('ONCE_A_MONTH');
   const [uses, setUses] = useState([]);
   const [customUse, setCustomUse] = useState('');
   const [allPlants, setAllPlants] = useState(null); // Available plants
@@ -74,19 +78,7 @@ function Admin() {
       setTasks(response);
     };
 
-    const checkLoginStatus = async () => {
-      try {
-        await api.get('/auth/check', { withCredentials: true });
-        setLoggedIn(true);
-      } catch (err) {
-        setLoggedIn(false);
-        console.error('Check login failed:', err);
-      }
-    };
-
-    checkLoginStatus();
     fetchPlants();
-
     fetchPests();
     fetchTasks();
   }, []);
@@ -147,7 +139,9 @@ function Admin() {
 
       console.log('Login successful:', response.data);
 
+      setWarning('');
       setLoggedIn(true);
+      navigate('/');
     } catch (error) {
       setWarning('Wrong login data entered.');
       console.error('Login failed:', error);
@@ -162,17 +156,17 @@ function Admin() {
     const formData = new FormData();
     formData.append('name', plantName);
     formData.append('origin', origin);
-    formData.append('imageFile', imageFile);
+    if (imageFile instanceof File) {
+      formData.append('imageFile', imageFile);
+    }
     formData.append('hardiness', hardiness);
     formData.append('hardiness_info', hardinessInfo);
     formData.append('ideal_location', idealLocation);
-    formData.append('watering', watering);
     formData.append('soil_type', soilType);
     formData.append('perennial', perennial);
     formData.append('featureList', features);
     formData.append('ideal_placement', idealPlacement);
     formData.append('propagation', propagation);
-    formData.append('fertilization_schedule', fertilization);
     formData.append('companionPlants', companionPlants);
     formData.append('uses', uses);
     formData.append('commonPests', selectedPests);
@@ -228,11 +222,11 @@ function Admin() {
       }, 1000);
     } catch (error) {
       console.error('Error adding plant:', error);
-      setMessage('Error posting to the database. ❌');
-      setTimeout(() => {
-        document.querySelector('.message').classList.add('fade-out');
-        setTimeout(() => setMessage(''), 500);
-      }, 4500);
+      const specificError = extractErrorMessage(
+        error,
+        'Error creating plant in the database.',
+      );
+      setMessage(`Error adding plant: ${specificError} ❌`);
     }
   };
 
@@ -317,13 +311,11 @@ function Admin() {
     setHardiness('FULLY_HARDY');
     setHardinessInfo('');
     setIdealLocation('FULL_SUN');
-    setWatering('ONCE_A_WEEK');
     setSoilType('CULTIVATION_SOIL');
     setPerennial(false);
     setFeatures([]);
     setIdealPlacement('INDOORS');
     setPropagation('');
-    setFertilization('ONCE_A_MONTH');
     setUses([]);
     setCustomUse('');
     setCompanionInput('');
@@ -368,10 +360,6 @@ function Admin() {
 
   const handleIdealSeedChange = (e) => {
     setSeedTime(e.target.value);
-  };
-
-  const handleWateringChange = (e) => {
-    setWatering(e.target.value);
   };
 
   const handleSoilTypeChange = (e) => {
@@ -422,10 +410,6 @@ function Admin() {
 
   const handlePropagationChange = (e) => {
     setPropagation(e.target.value);
-  };
-
-  const handleFertilizationChange = (e) => {
-    setFertilization(e.target.value);
   };
 
   const removeUse = (index) => {
@@ -523,6 +507,12 @@ function Admin() {
             <br /> <br />
             <button type='submit'>Login</button>
           </form>
+          <p style={{ marginTop: '16px' }}>
+            Don&apos;t have an account yet?{' '}
+            <Link to='/register' style={{ textDecoration: 'underline' }}>
+              Register here
+            </Link>
+          </p>
         </div>
       ) : (
         <div>
@@ -616,19 +606,6 @@ function Admin() {
                   <option value='INDIRECT_SUN'>Indirect Sun</option>
                   <option value='SHADOW'>Shadow</option>
                 </select>
-                <label htmlFor='watering'>Choose watering schedule:</label>
-                <select
-                  value={watering}
-                  onChange={handleWateringChange}
-                  name='watering'
-                  id='watering'
-                >
-                  <option value='ONCE_A_WEEK'>Once a week</option>
-                  <option value='ONCE_EVERY_TWO_WEEKS'>
-                    Once every 2 weeks
-                  </option>
-                  <option value='EVERY_FEW_DAYS'>Every few days</option>
-                </select>
                 <label htmlFor='soilType'>Choose soil type:</label>
                 <select
                   value={soilType}
@@ -712,18 +689,6 @@ function Admin() {
                   required
                 />
                 <hr className='hr-styled' />
-                <label htmlFor='fertilization'>
-                  Choose fertilization schedule:
-                </label>
-                <select
-                  value={fertilization}
-                  onChange={(e) => handleFertilizationChange(e)}
-                  name='fertilization'
-                  id='fertilization'
-                >
-                  <option value='ONCE_A_WEEK'>Once a week</option>
-                  <option value='ONCE_A_MONTH'>Once a month</option>
-                </select>
                 <label htmlFor='companions'>Add companion plants:</label>
                 <input
                   type='text'

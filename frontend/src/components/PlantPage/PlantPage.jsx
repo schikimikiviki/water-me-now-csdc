@@ -167,10 +167,6 @@ function PlantPage() {
             {viewedPlant?.ideal_location.replace('_', ' ').toLowerCase()}
           </div>
           <div>
-            🌿 <u className='space'>Watering:</u>{' '}
-            {viewedPlant?.watering.replace(/_/g, ' ').toLowerCase()}
-          </div>
-          <div>
             🌿 <u className='space'>Soil type:</u>{' '}
             {viewedPlant?.soil_type.replace('_', ' ').toLowerCase()}
           </div>
@@ -193,12 +189,6 @@ function PlantPage() {
           </div>
           <div>
             🌿 <u className='space'>Propagation:</u> {viewedPlant?.propagation}
-          </div>
-          <div>
-            🌿 <u className='space'>Fertilization schedule:</u>{' '}
-            {viewedPlant?.fertilization_schedule
-              .replace(/_/g, ' ')
-              .toLowerCase()}
           </div>
           {viewedPlant?.companionPlants &&
             viewedPlant?.companionPlants.length > 0 && (

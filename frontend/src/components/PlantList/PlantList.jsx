@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getRequest, deleteSomethingWithId } from '../../helpers/functions';
-import api from '../../api/axiosConfig';
+import { useAuth } from '../../AuthContext.jsx';
 import './PlantList.css';
 import SunIcon from '../../assets/images/sun.svg';
 import SunCloudIcon from '../../assets/images/suncloud.svg';
@@ -11,58 +11,50 @@ import PerennialIcon from '../../assets/images/perennial.svg';
 import NotPerennialIcon from '../../assets/images/not-perennial.svg';
 import GraveIcon from '../../assets/images/grave.png';
 import Popup from '../Popup/Popup';
+import ConfirmModal from '../ConfirmModal/ConfirmModal';
 import { Link } from 'react-router-dom';
 import { pathToUploads } from '../../helpers/constants';
 
 function PlantList() {
   const [plants, setPlants] = useState(null);
-  const [isLoggedIn, setLoggedIn] = useState();
+  const { isLoggedIn } = useAuth();
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [chosenPlant, setChosenPlant] = useState(null);
   const [pests, setPests] = useState(null);
   const [tasks, setTasks] = useState(null);
   const [relevantTaskObject, setRelevantTaskObject] = useState({});
   const [showAliveOnly, setShowAliveOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [plantToDelete, setPlantToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const fetchData = async () => {
-    let tasks = await getRequest('tasks');
-    //console.log(tasks);
-    setTasks(tasks);
+    let tasksRes = await getRequest('tasks');
+    const safeTasks = Array.isArray(tasksRes) ? tasksRes : [];
+    setTasks(safeTasks);
 
-    let plants = await getRequest('plants');
-    setPlants(plants);
-    console.log(plants);
+    let plantsRes = await getRequest('plants');
+    const safePlants = Array.isArray(plantsRes) ? plantsRes : [];
+    setPlants(safePlants);
 
-    let pests = await getRequest('pests');
-    //console.log(pests);
-    setPests(pests);
+    let pestsRes = await getRequest('pests');
+    const safePests = Array.isArray(pestsRes) ? pestsRes : [];
+    setPests(safePests);
 
     const taskMap = {};
-    plants.forEach((plant) => {
-      const relevantTasks = tasks.filter((task) =>
+    safePlants.forEach((plant) => {
+      const relevantTasks = safeTasks.filter((task) =>
         task.plantTasks.some((pt) => pt.plantId === plant.id)
       );
       taskMap[plant.id] = { relevantTasks };
     });
 
-    //console.log(taskMap);
-
     setRelevantTaskObject(taskMap);
-  };
-
-  const checkLoginStatus = async () => {
-    try {
-      await api.get('/auth/check', { withCredentials: true });
-      setLoggedIn(true);
-    } catch (err) {
-      setLoggedIn(false);
-      console.error('Check login failed:', err);
-    }
   };
 
   useEffect(() => {
     fetchData();
-    checkLoginStatus();
   }, []);
 
   const openPopup = () => {
@@ -74,21 +66,36 @@ function PlantList() {
     fetchData();
   };
 
-  const handlePlantDelete = async (id) => {
-    console.log('Deleting plant with id: ', id);
+  const requestPlantDelete = (plant) => {
+    setDeleteError('');
+    setPlantToDelete(plant);
+  };
+
+  const confirmPlantDelete = async () => {
+    if (!plantToDelete) return;
+    setIsDeleting(true);
+    setDeleteError('');
 
     try {
-      const response = await deleteSomethingWithId('plants', id);
-      console.log(response);
+      const response = await deleteSomethingWithId('plants', plantToDelete.id);
 
-      // If the delete is successful, refresh the plant list
-      if (response.success) {
-        fetchData();
+      if (response && response.success !== false) {
+        setPlantToDelete(null);
+        await fetchData();
       } else {
-        console.log('Failed to delete plant');
+        setDeleteError(
+          `Failed to delete plant "${plantToDelete.name}". Please try again.`
+        );
+        setPlantToDelete(null);
       }
     } catch (error) {
       console.error('Error deleting plant:', error);
+      setDeleteError(
+        `Error deleting plant "${plantToDelete.name}". No changes were confirmed.`
+      );
+      setPlantToDelete(null);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -108,9 +115,9 @@ function PlantList() {
 
     return (
       <ul className='companion-list'>
-        {companions.map((plant, index) => (
-          <Link to={`/plants/${plant.id}`}>
-            <li key={plant.id}>{plant.name}</li>
+        {companions.map((plant) => (
+          <Link key={plant.id} to={`/plants/${plant.id}`}>
+            <li>{plant.name}</li>
           </Link>
         ))}
       </ul>
@@ -124,8 +131,8 @@ function PlantList() {
       return (
         <ul>
           {pestsFiltered.map((pest) => (
-            <Link to={`/pests/${pest.id}`}>
-              <li key={pest.id}>{pest.name}</li>
+            <Link key={pest.id} to={`/pests/${pest.id}`}>
+              <li>{pest.name}</li>
             </Link>
           ))}
         </ul>
@@ -137,22 +144,49 @@ function PlantList() {
     setShowAliveOnly((prev) => !prev);
   };
 
-  const filteredPlants = showAliveOnly
-    ? plants.filter((plant) => plant.isAlive)
-    : plants;
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    setShowAliveOnly(false);
+  };
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const sortedPlants = plants
+    ? [...plants].sort((a, b) => {
+        const nameCompare = (a.name || '').localeCompare(b.name || '', undefined, {
+          sensitivity: 'base',
+        });
+        if (nameCompare !== 0) return nameCompare;
+        return Number(a.id) - Number(b.id);
+      })
+    : null;
+
+  const filteredPlants = sortedPlants
+    ? sortedPlants.filter((plant) => {
+        if (showAliveOnly && !plant.isAlive) return false;
+        if (!normalizedQuery) return true;
+        const nameMatch = (plant.name || '')
+          .toLowerCase()
+          .includes(normalizedQuery);
+        const originMatch = (plant.origin || '')
+          .toLowerCase()
+          .includes(normalizedQuery);
+        return nameMatch || originMatch;
+      })
+    : null;
 
   return (
     <div className='page-div'>
-      <div style={{ display: 'flex', gap: '350px' }}>
+      <div className='plant-list-header'>
         <h1>Plants</h1>
 
-        <div style={{ display: 'flex', gap: '30px' }}>
-          <h3 style={{ marginTop: '50px' }}>Show only alive plants?</h3>
+        <div className='plant-list-controls'>
+          <h3 style={{ margin: 0 }}>Show only alive plants?</h3>
 
-          <label className='switch'>
+          <label className='switch' style={{ marginTop: 0 }}>
             <input
               type='checkbox'
-              value={showAliveOnly}
+              checked={showAliveOnly}
               onChange={handleShowAliveOnly}
             />
             <span className='slider'>
@@ -168,12 +202,48 @@ function PlantList() {
             </span>
           </label>
 
-          <div style={{ marginTop: '50px' }}>
-            Num of plants: {filteredPlants && filteredPlants.length}
+          <div>
+            Num of plants: {filteredPlants ? filteredPlants.length : 0}
           </div>
         </div>
       </div>
-      {plants && plants.length > 0 ? (
+
+      <div className='plant-search-bar'>
+        <input
+          type='text'
+          className='plant-search-input'
+          placeholder='Search by plant name or origin...'
+          aria-label='Search by plant name or origin'
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+        <button
+          type='button'
+          className='plant-clear-search-btn'
+          onClick={handleClearSearch}
+          disabled={!searchQuery && !showAliveOnly}
+        >
+          Clear search
+        </button>
+      </div>
+
+      {deleteError && (
+        <div className='list-error-banner' role='alert'>
+          {deleteError}
+        </div>
+      )}
+
+      {plants === null ? (
+        <p>Loading plants...</p>
+      ) : plants.length === 0 ? (
+        <div className='list-empty-state'>
+          <p>No plants yet!</p>
+        </div>
+      ) : filteredPlants.length === 0 ? (
+        <div className='list-empty-state'>
+          <p>No matching plants</p>
+        </div>
+      ) : (
         <ul>
           {filteredPlants.map((plant) => (
             <div className='container-plant' key={plant.id}>
@@ -189,6 +259,9 @@ function PlantList() {
                 {isLoggedIn ? (
                   <div className='admin-functions'>
                     <div
+                      role='button'
+                      tabIndex={0}
+                      aria-label={`Edit ${plant.name}`}
                       onClick={() => {
                         handlePlantEdit(plant.id);
                       }}
@@ -196,8 +269,11 @@ function PlantList() {
                       🖊️
                     </div>
                     <div
+                      role='button'
+                      tabIndex={0}
+                      aria-label={`Delete ${plant.name}`}
                       onClick={() => {
-                        handlePlantDelete(plant.id);
+                        requestPlantDelete(plant);
                       }}
                     >
                       🗑️
@@ -294,10 +370,6 @@ function PlantList() {
                   {plant.ideal_location.replace('_', ' ').toLowerCase()}
                 </div>
                 <div>
-                  🌿 <u className='space'>Watering:</u>{' '}
-                  {plant.watering.replace(/_/g, ' ').toLowerCase()}
-                </div>
-                <div>
                   🌿 <u className='space'>Soil type:</u>{' '}
                   {plant.soil_type.replace('_', ' ').toLowerCase()}
                 </div>
@@ -320,12 +392,6 @@ function PlantList() {
                 </div>
                 <div>
                   🌿 <u className='space'>Propagation:</u> {plant.propagation}
-                </div>
-                <div>
-                  🌿 <u className='space'>Fertilization schedule:</u>{' '}
-                  {plant.fertilization_schedule
-                    .replace(/_/g, ' ')
-                    .toLowerCase()}
                 </div>
                 {plant.companionPlants && plant.companionPlants.length > 0 && (
                   <div>
@@ -389,9 +455,27 @@ function PlantList() {
             />
           )}
         </ul>
-      ) : (
-        <p>Loading plants...</p>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(plantToDelete)}
+        title='Delete plant?'
+        message={
+          plantToDelete
+            ? `Are you sure you want to delete "${plantToDelete.name}" (ID: ${plantToDelete.id})?`
+            : ''
+        }
+        details={[
+          'This will also delete all PlantTasks (plant-task links) belonging to this plant.',
+          'Its pending task occurrences and completion records will be removed.',
+          'Its pest links and companion references on other plants will be removed.',
+          'Generic care-task definitions, pest records, and other plants remain unchanged.',
+        ]}
+        confirmLabel='Delete plant'
+        isProcessing={isDeleting}
+        onConfirm={confirmPlantDelete}
+        onCancel={() => setPlantToDelete(null)}
+      />
     </div>
   );
 }

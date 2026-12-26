@@ -1,54 +1,38 @@
 import { useState, useEffect } from 'react';
-import { getRequest } from '../../helpers/functions';
+import { getRequest, deleteSomethingWithId } from '../../helpers/functions';
+import { useAuth } from '../../AuthContext.jsx';
 import './TaskList.css';
-import api from '../../api/axiosConfig';
 import TaskPopup from '../TaskPopup/TaskPopup';
-import { deleteSomethingWithId } from '../../helpers/functions';
+import ConfirmModal from '../ConfirmModal/ConfirmModal';
 import { Link } from 'react-router-dom';
 import { pathToUploads } from '../../helpers/constants';
+import { formatDateVienna, formatRepetitionCycle } from '../../helpers/dateUtils';
 
 function TaskList() {
   const [tasks, setTasks] = useState(null);
-  const [isLoggedIn, setLoggedIn] = useState();
+  const { isLoggedIn } = useAuth();
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [chosenTask, setChosenTask] = useState(null);
   const [plants, setPlants] = useState(null);
+  const [taskToDelete, setTaskToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const fetchData = async () => {
-    let tasks = await getRequest('tasks');
-    console.log(tasks);
-    setTasks(tasks);
+    let tasksRes = await getRequest('tasks');
+    setTasks(Array.isArray(tasksRes) ? tasksRes : []);
 
-    let plants = await getRequest('plants');
-    console.log(plants);
-    setPlants(plants);
+    let plantsRes = await getRequest('plants');
+    setPlants(Array.isArray(plantsRes) ? plantsRes : []);
   };
 
   useEffect(() => {
     fetchData();
   }, []);
 
-  const checkLoginStatus = async () => {
-    try {
-      await api.get('/auth/check', { withCredentials: true });
-      setLoggedIn(true);
-    } catch (err) {
-      setLoggedIn(false);
-      console.error('Check login failed:', err);
-    }
-  };
-
-  useEffect(() => {
-    checkLoginStatus();
-  }, []);
-
   const handleTaskEdit = (id) => {
     console.log('Editing task with id', id);
     setChosenTask(tasks.find((task) => task.id === id));
-    console.log(
-      'this is the data we work with: ',
-      tasks.find((task) => task.id === id)
-    );
     openPopup();
   };
 
@@ -61,38 +45,42 @@ function TaskList() {
     fetchData();
   };
 
-  const handleTaskDelete = async (id) => {
-    console.log('Deleting task with id: ', id);
+  const requestTaskDelete = (task) => {
+    setDeleteError('');
+    setTaskToDelete(task);
+  };
+
+  const confirmTaskDelete = async () => {
+    if (!taskToDelete) return;
+    setIsDeleting(true);
+    setDeleteError('');
+
     try {
-      const response = await deleteSomethingWithId('tasks', id);
-      console.log(response);
-      // If the delete is successful, refresh the task list
-      if (response.success) {
-        fetchData();
+      const response = await deleteSomethingWithId('tasks', taskToDelete.id);
+      if (response && response.success !== false) {
+        setTaskToDelete(null);
+        await fetchData();
       } else {
-        console.log('Failed to delete task');
+        setDeleteError(
+          `Failed to delete task "${taskToDelete.name}". Please try again.`
+        );
+        setTaskToDelete(null);
       }
     } catch (error) {
       console.error('Error deleting task:', error);
+      setDeleteError(
+        `Error deleting task "${taskToDelete.name}". No changes were confirmed.`
+      );
+      setTaskToDelete(null);
+    } finally {
+      setIsDeleting(false);
     }
-  };
-
-  const generateDate = (dateString) => {
-    dateString = dateString.split('-');
-    let year = dateString[0];
-    let month = dateString[1];
-    let day = dateString[2];
-
-    return (
-      <div>
-        On the {day}.{month}.{year}
-      </div>
-    );
   };
 
   const generatePlantForPlantId = (plantID, todo) => {
     if (plants?.length > 0) {
-      let chosenPlant = plants?.find((plant) => plant.id == plantID);
+      let chosenPlant = plants.find((plant) => plant.id == plantID);
+      if (!chosenPlant) return null;
 
       return (
         <p>
@@ -102,12 +90,26 @@ function TaskList() {
         </p>
       );
     }
+    return null;
   };
 
   return (
     <div className='page-div'>
       <h1>Tasks</h1>
-      {tasks && tasks.length > 0 ? (
+
+      {deleteError && (
+        <div className='list-error-banner' role='alert'>
+          {deleteError}
+        </div>
+      )}
+
+      {tasks === null ? (
+        <p>Loading tasks...</p>
+      ) : tasks.length === 0 ? (
+        <div className='list-empty-state'>
+          <p>No planned care tasks</p>
+        </div>
+      ) : (
         <ul>
           {tasks.map((task) => (
             <div key={task.id} className='container-plant'>
@@ -123,6 +125,9 @@ function TaskList() {
                 {isLoggedIn ? (
                   <div className='admin-functions'>
                     <div
+                      role='button'
+                      tabIndex={0}
+                      aria-label={`Edit ${task.name}`}
                       onClick={() => {
                         handleTaskEdit(task.id);
                       }}
@@ -130,8 +135,11 @@ function TaskList() {
                       🖊️
                     </div>
                     <div
+                      role='button'
+                      tabIndex={0}
+                      aria-label={`Delete ${task.name}`}
                       onClick={() => {
-                        handleTaskDelete(task.id);
+                        requestTaskDelete(task);
                       }}
                     >
                       🗑️
@@ -154,16 +162,24 @@ function TaskList() {
                 </div>
                 <div className='flex'>
                   🌿 <u className='space'>Due date:</u>{' '}
-                  {generateDate(task.date)}
+                  <div>{formatDateVienna(task.date)}</div>
                 </div>
+                {(task.isRepeated || task.repeatedTaskFlag) && (
+                  <div>
+                    🔁 <u className='space'>Repeats:</u>{' '}
+                    {formatRepetitionCycle(
+                      task.repetition || task.repetitionCycle
+                    ) || 'Yes'}
+                  </div>
+                )}
 
-                {task.plantTasks.length > 0 && (
+                {task.plantTasks && task.plantTasks.length > 0 && (
                   <div>
                     🌿 <u className='space'>Plants for task:</u>
                     <ul>
-                      {task.plantTasks.map((task, index) => (
+                      {task.plantTasks.map((pt, index) => (
                         <li key={index}>
-                          {generatePlantForPlantId(task.plantId, task.todo)}
+                          {generatePlantForPlantId(pt.plantId, pt.todo)}
                         </li>
                       ))}
                     </ul>
@@ -180,9 +196,26 @@ function TaskList() {
             />
           )}
         </ul>
-      ) : (
-        <p>Loading tasks...</p>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(taskToDelete)}
+        title='Delete task?'
+        message={
+          taskToDelete
+            ? `Are you sure you want to delete task "${taskToDelete.name}" (ID: ${taskToDelete.id})?`
+            : ''
+        }
+        details={[
+          'This will remove the pending task, its PlantTask links, and any future pending occurrences.',
+          'Completed historical records remain preserved where supported.',
+          'Linked plants themselves will NOT be deleted.',
+        ]}
+        confirmLabel='Delete task'
+        isProcessing={isDeleting}
+        onConfirm={confirmTaskDelete}
+        onCancel={() => setTaskToDelete(null)}
+      />
     </div>
   );
 }

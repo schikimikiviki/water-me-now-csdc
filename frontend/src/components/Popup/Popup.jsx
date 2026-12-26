@@ -26,9 +26,6 @@ const Popup = ({
   const [companionInput, setCompanionInput] = useState('');
   const [allPlants, setAllPlants] = useState(allPlantsData);
   const [features, setFeatures] = useState(plantData.featureList);
-  const [fertilization, setFertilization] = useState(
-    plantData.fertilization_schedule,
-  );
   const [hardiness, setHardiness] = useState(plantData.hardiness);
   const [hardinessInfo, setHardinessInfo] = useState(plantData.hardiness_info);
   const [idealLocation, setIdealLocation] = useState(plantData.ideal_location);
@@ -44,7 +41,6 @@ const Popup = ({
   const [soilType, setSoilType] = useState(plantData.soil_type);
   const [uses, setUses] = useState(plantData.uses);
   const [customUse, setCustomUse] = useState('');
-  const [watering, setWatering] = useState(plantData.watering);
   const [selectedPlantTasks, setSelectedPlantTasks] = useState(
     plantData.plantTasks,
   );
@@ -117,10 +113,6 @@ const Popup = ({
     setIdealLocation(e.target.value);
   };
 
-  const handleWateringChange = (e) => {
-    setWatering(e.target.value);
-  };
-
   const handleSoilTypeChange = (e) => {
     setSoilType(e.target.value);
   };
@@ -142,10 +134,6 @@ const Popup = ({
 
   const handlePropagationChange = (e) => {
     setPropagation(e.target.value);
-  };
-
-  const handleFertilizationChange = (e) => {
-    setFertilization(e.target.value);
   };
 
   const handleIsAliveChange = (e) => {
@@ -198,13 +186,11 @@ const Popup = ({
       uses: uses,
       hardiness_info: hardinessInfo,
       ideal_location: idealLocation,
-      watering: watering,
       soil_type: soilType,
       perennial: perennial,
       featureList: features,
       ideal_placement: idealPlacement,
       propagation: propagation,
-      fertilization_schedule: fertilization,
       commonPests: selectedPests,
       plantTasks: selectedPlantTasks, // [{ taskId: 52, todo: 'idk' }],
       extraInfo: extraInfo,
@@ -444,18 +430,6 @@ const Popup = ({
                 <option value='SHADOW'>Shadow</option>
               </select>
               <br />
-              <label htmlFor='watering'>Choose watering schedule:</label>
-              <select
-                value={watering}
-                onChange={handleWateringChange}
-                name='watering'
-                id='watering'
-              >
-                <option value='ONCE_A_WEEK'>Once a week</option>
-                <option value='ONCE_EVERY_TWO_WEEKS'>Once every 2 weeks</option>
-                <option value='EVERY_FEW_DAYS'>Every few days</option>
-              </select>{' '}
-              <br />
               <label htmlFor='soilType'>Choose soil type:</label>
               <select
                 value={soilType}
@@ -563,19 +537,6 @@ const Popup = ({
                 required
               />
               <hr className='hr-styled' />
-              <label htmlFor='fertilization'>
-                Choose fertilization schedule:
-              </label>
-              <select
-                value={fertilization}
-                onChange={handleFertilizationChange}
-                name='fertilization'
-                id='fertilization'
-              >
-                <option value='ONCE_A_WEEK'>Once a week</option>
-                <option value='ONCE_A_MONTH'>Once a month</option>
-              </select>
-              <br />
               <label htmlFor='companions'>Add companion plants:</label>
               <input
                 type='text'
