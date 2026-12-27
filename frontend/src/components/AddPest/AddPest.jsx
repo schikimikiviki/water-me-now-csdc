@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../api/axiosConfig';
+import { extractErrorMessage } from '../../helpers/functions';
 import UploadImage from '../UploadImage/UploadImage';
 import './AddPest.css';
 
@@ -49,25 +50,27 @@ function AddPest({ plantListFromParent }) {
   const handleAddPest = async (e) => {
     e.preventDefault();
 
+    if (!pestName.trim()) {
+      setMessage('Please enter a pest name. ❌');
+      return;
+    }
+
     const pestData = {
-      name: pestName,
-      todo: todo,
+      name: pestName.trim(),
+      todo: todo.trim(),
       plantList: relatedPlants.map((p) => p.id),
     };
 
     const formData = new FormData();
 
-    formData.append('imageFile', imageFile);
+    // Image is optional: only append when a real File was selected
+    if (imageFile instanceof File) {
+      formData.append('imageFile', imageFile);
+    }
     formData.append(
       'pestData',
       new Blob([JSON.stringify(pestData)], { type: 'application/json' })
     );
-    console.log('pestData:', pestData); // Log the actual object
-
-    console.log('Posting with this data:');
-    for (var pair of formData.entries()) {
-      console.log(pair[0] + ': ' + pair[1]);
-    }
 
     try {
       const response = await api.post('/pests/add', formData, {
@@ -81,7 +84,8 @@ function AddPest({ plantListFromParent }) {
       setMessage('Pest added successfully! 🌷');
 
       setTimeout(() => {
-        document.querySelector('.message').classList.add('fade-out');
+        const el = document.querySelector('.message');
+        if (el) el.classList.add('fade-out');
         setTimeout(() => setMessage(''), 500);
       }, 4500);
 
@@ -94,11 +98,11 @@ function AddPest({ plantListFromParent }) {
       setIsPostCompleted(true);
     } catch (error) {
       console.error('Error adding pest:', error);
-      setMessage('Error posting to the database. ❌');
-      setTimeout(() => {
-        document.querySelector('.message').classList.add('fade-out');
-        setTimeout(() => setMessage(''), 500);
-      }, 4500);
+      const specificError = extractErrorMessage(
+        error,
+        'Error creating pest in the database.'
+      );
+      setMessage(`Error adding pest: ${specificError} ❌`);
     }
   };
 

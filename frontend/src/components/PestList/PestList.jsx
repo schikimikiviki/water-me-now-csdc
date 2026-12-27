@@ -1,60 +1,64 @@
 import './PestList.css';
 import { useState, useEffect } from 'react';
-import { getRequest } from '../../helpers/functions';
-import api from '../../api/axiosConfig';
-import { deleteSomethingWithId } from '../../helpers/functions';
+import { getRequest, deleteSomethingWithId } from '../../helpers/functions';
+import { useAuth } from '../../AuthContext.jsx';
 import PestPopup from '../PestPopup/PestPopup';
+import ConfirmModal from '../ConfirmModal/ConfirmModal';
 import { Link } from 'react-router-dom';
 import { pathToUploads } from '../../helpers/constants';
 
 function PestList() {
   const [pests, setPests] = useState(null);
-  const [isLoggedIn, setLoggedIn] = useState();
+  const { isLoggedIn } = useAuth();
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [chosenPest, setChosenPest] = useState();
-  const [plants, setPlants] = useState();
+  const [plants, setPlants] = useState([]);
+  const [pestToDelete, setPestToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const fetchData = async () => {
-    let pests = await getRequest('pests');
-    console.log('GOT: ', pests);
-    setPests(pests);
+    let pestsRes = await getRequest('pests');
+    setPests(Array.isArray(pestsRes) ? pestsRes : []);
 
-    let plants = await getRequest('plants');
-    console.log('GOT: ', plants);
-    setPlants(plants);
+    let plantsRes = await getRequest('plants');
+    setPlants(Array.isArray(plantsRes) ? plantsRes : []);
   };
 
   useEffect(() => {
-    const checkLoginStatus = async () => {
-      try {
-        await api.get('/auth/check', { withCredentials: true });
-        setLoggedIn(true);
-        //console.log('User is logged in ');
-      } catch (err) {
-        setLoggedIn(false);
-        console.error('Check login failed:', err);
-      }
-    };
-
     fetchData();
-    checkLoginStatus();
   }, []);
 
-  const handlePestDelete = async (id) => {
-    console.log('Deleting pest with id: ', id);
+  const requestPestDelete = (pest) => {
+    setDeleteError('');
+    setPestToDelete(pest);
+  };
+
+  const confirmPestDelete = async () => {
+    if (!pestToDelete) return;
+    setIsDeleting(true);
+    setDeleteError('');
 
     try {
-      const response = await deleteSomethingWithId('pests', id);
-      console.log(response);
+      const response = await deleteSomethingWithId('pests', pestToDelete.id);
 
-      // If the delete is successful, refresh the  list
-      if (response.success) {
-        fetchData();
+      if (response && response.success !== false) {
+        setPestToDelete(null);
+        await fetchData();
       } else {
-        console.log('Failed to delete pest');
+        setDeleteError(
+          `Failed to delete pest "${pestToDelete.name}". Please try again.`
+        );
+        setPestToDelete(null);
       }
     } catch (error) {
       console.error('Error deleting pest:', error);
+      setDeleteError(
+        `Error deleting pest "${pestToDelete.name}". No changes were confirmed.`
+      );
+      setPestToDelete(null);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -71,6 +75,13 @@ function PestList() {
     console.log('Editing pest with id', id);
     setChosenPest(pests.find((pest) => pest.id === id));
     openPopup();
+  };
+
+  const getLinkedPlantNames = (pest) => {
+    if (!pest?.plantList || !Array.isArray(plants)) return [];
+    return pest.plantList
+      .map((id) => plants.find((p) => p.id == id)?.name)
+      .filter(Boolean);
   };
 
   const generateSusceptiblePlants = (plantIds) => {
@@ -96,10 +107,27 @@ function PestList() {
     });
   };
 
+  const linkedNamesForDelete = pestToDelete
+    ? getLinkedPlantNames(pestToDelete)
+    : [];
+
   return (
     <div className='page-div'>
       <h1>Pests</h1>
-      {pests && pests.length > 0 ? (
+
+      {deleteError && (
+        <div className='list-error-banner' role='alert'>
+          {deleteError}
+        </div>
+      )}
+
+      {pests === null ? (
+        <p>Loading pests...</p>
+      ) : pests.length === 0 ? (
+        <div className='list-empty-state'>
+          <p>No pests recorded yet.</p>
+        </div>
+      ) : (
         <ul>
           {pests.map((pest) => (
             <div className='container-pest' key={pest.id}>
@@ -115,6 +143,9 @@ function PestList() {
                 {isLoggedIn ? (
                   <div className='admin-functions'>
                     <div
+                      role='button'
+                      tabIndex={0}
+                      aria-label={`Edit ${pest.name}`}
                       onClick={() => {
                         handlePestEdit(pest.id);
                       }}
@@ -122,8 +153,11 @@ function PestList() {
                       🖊️
                     </div>
                     <div
+                      role='button'
+                      tabIndex={0}
+                      aria-label={`Delete ${pest.name}`}
                       onClick={() => {
-                        handlePestDelete(pest.id);
+                        requestPestDelete(pest);
                       }}
                     >
                       🗑️
@@ -152,10 +186,10 @@ function PestList() {
                     <u>Susceptible plants: </u>
                   </p>
                   <div>
-                    {pest.plantList.length > 0 ? (
+                    {pest.plantList && pest.plantList.length > 0 ? (
                       generateSusceptiblePlants(pest.plantList)
                     ) : (
-                      <div>No susceptible plants.</div>
+                      <div>No susceptible plants</div>
                     )}
                   </div>
                 </div>
@@ -171,9 +205,28 @@ function PestList() {
             />
           )}
         </ul>
-      ) : (
-        <p>Loading pests...</p>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(pestToDelete)}
+        title='Delete pest?'
+        message={
+          pestToDelete
+            ? `Are you sure you want to delete pest "${pestToDelete.name}" (ID: ${pestToDelete.id})?`
+            : ''
+        }
+        details={[
+          linkedNamesForDelete.length > 0
+            ? `Linked susceptible plants: ${linkedNamesForDelete.join(', ')}.`
+            : 'No susceptible plants are currently linked to this pest.',
+          'This removes the pest record and its links from affected plants.',
+          'The plants themselves will NOT be deleted.',
+        ]}
+        confirmLabel='Delete pest'
+        isProcessing={isDeleting}
+        onConfirm={confirmPestDelete}
+        onCancel={() => setPestToDelete(null)}
+      />
     </div>
   );
 }

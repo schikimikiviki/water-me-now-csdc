@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import api from '../../api/axiosConfig';
+import { extractErrorMessage } from '../../helpers/functions';
 import UploadImage from '../UploadImage/UploadImage';
 
 // this is for adding a big boy task, eg. "Prepare for winter"
@@ -37,18 +38,26 @@ const AddTask = () => {
   const handleAddTask = async (e) => {
     e.preventDefault();
 
+    if (!name.trim()) {
+      setMessage('Please enter a task name. ❌');
+      return;
+    }
+
+    if (!date) {
+      setMessage('Please select a due date for the task. ❌');
+      return;
+    }
+
     const formData = new FormData();
-    formData.append('name', name);
-    formData.append('imageFile', imageFile);
-    formData.append('todo', todo);
+    formData.append('name', name.trim());
+    // Image is optional: only append when a real File was selected
+    if (imageFile instanceof File) {
+      formData.append('imageFile', imageFile);
+    }
+    formData.append('todo', todo.trim());
     formData.append('date', date);
     formData.append('isRepeated', isRepeated);
     formData.append('repetition', repetition);
-
-    console.log('Posting with this data :');
-    for (var pair of formData.entries()) {
-      console.log(pair[0] + ', ' + pair[1]);
-    }
 
     try {
       const response = await api.post('/tasks/add', formData, {
@@ -61,11 +70,12 @@ const AddTask = () => {
       setMessage('Task added successfully! 🌷');
 
       setTimeout(() => {
-        document.querySelector('.message').classList.add('fade-out');
+        const el = document.querySelector('.message');
+        if (el) el.classList.add('fade-out');
         setTimeout(() => setMessage(''), 500);
       }, 4500);
 
-      //reset fields
+      // reset fields
       setName('');
       setImageFile('');
       setTodo('');
@@ -73,11 +83,11 @@ const AddTask = () => {
       setIsPostCompleted(true);
     } catch (error) {
       console.error('Error adding task:', error);
-      setMessage('Error posting to the database. ❌');
-      setTimeout(() => {
-        document.querySelector('.message').classList.add('fade-out');
-        setTimeout(() => setMessage(''), 500);
-      }, 4500);
+      const specificError = extractErrorMessage(
+        error,
+        'Error creating task in the database.'
+      );
+      setMessage(`Error adding task: ${specificError} ❌`);
     }
   };
 
