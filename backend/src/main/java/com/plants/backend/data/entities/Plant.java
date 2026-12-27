@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Entity
 @Table(name = "plants")
@@ -15,6 +16,9 @@ public class Plant {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
+    @ManyToOne
+    @JsonIgnore
+    private User user;
     private String name;
     private String origin;
     private String imageFile;
@@ -86,9 +90,10 @@ public class Plant {
     public Plant() {
     }
 
-    public Plant(Long id, String name, String origin, String imageFile, Hardiness hardiness, String hardiness_info, Ideal_location ideal_location, Watering watering, Soil_type soil_type, List<Feature> featureList, Ideal_placement ideal_placement, String propagation, Fertilization_schedule fertilization_schedule, List<Plant> companionPlants, List<String> uses, List<Common_pest> commonPests, List<PlantTask> plantTasks, Boolean perennial, Boolean isAlive, String extraInfo, Boolean isVegetable, SeedTime seedTime, List<TrimmingTime> trimmingTimes, List<HarvestTime> harvestTimes, List<String> galleryImages) {
+    public Plant(Long id, User user, String name, String origin, String imageFile, Hardiness hardiness, String hardiness_info, Ideal_location ideal_location, Watering watering, Soil_type soil_type, List<Feature> featureList, Ideal_placement ideal_placement, String propagation, Fertilization_schedule fertilization_schedule, List<Plant> companionPlants, List<String> uses, List<Common_pest> commonPests, List<PlantTask> plantTasks, Boolean perennial, Boolean isAlive, String extraInfo, Boolean isVegetable, SeedTime seedTime, List<TrimmingTime> trimmingTimes, List<HarvestTime> harvestTimes, List<String> galleryImages) {
         super();
         this.id = id;
+        this.user = user;
         this.name = name;
         this.origin = origin;
         this.imageFile = imageFile;
@@ -114,6 +119,33 @@ public class Plant {
         this.trimmingTimes = trimmingTimes;
         this.galleryImages = galleryImages;
 
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(Optional<User> user) {
+        if (user.isPresent()) {
+            this.user = user.get();
+        }
+
+    }
+
+    public Boolean getAlive() {
+        return isAlive;
+    }
+
+    public void setAlive(Boolean alive) {
+        isAlive = alive;
+    }
+
+    public Boolean getVegetable() {
+        return isVegetable;
+    }
+
+    public void setVegetable(Boolean vegetable) {
+        isVegetable = vegetable;
     }
 
     public List<String> getGalleryImages() {

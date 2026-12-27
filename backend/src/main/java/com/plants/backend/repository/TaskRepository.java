@@ -7,8 +7,13 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
+
+    List<Task> findByUserId(Integer userId);
+
+    Optional<Task> findByIdAndUserId(Long id, Integer userId);
 
     List<Task> findByDate(LocalDate date);
 

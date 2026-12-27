@@ -1,6 +1,7 @@
 package com.plants.backend.security;
 
-import jakarta.servlet.http.HttpServletResponse;
+import com.plants.backend.data.exceptions.CustomException;
+import com.plants.backend.data.exceptions.ErrorCode;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -12,6 +13,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.util.Arrays;
 
@@ -22,13 +24,16 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final AuthenticationProvider authenticationProvider;
+    private final HandlerExceptionResolver handlerExceptionResolver;
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
-            AuthenticationProvider authenticationProvider
+            AuthenticationProvider authenticationProvider,
+            HandlerExceptionResolver handlerExceptionResolver
     ) {
         this.authenticationProvider = authenticationProvider;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.handlerExceptionResolver = handlerExceptionResolver;
     }
 
     @Bean
@@ -38,31 +43,20 @@ public class SecurityConfig {
 
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            System.out.println("Authentication failed: " + authException.getMessage());
-                            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
-                        })
+                        .authenticationEntryPoint((request, response, authException) ->
+                                handlerExceptionResolver.resolveException(request, response, null,
+                                        new CustomException(ErrorCode.UNAUTHORIZED)))
                 )
                 .authorizeHttpRequests(authz -> authz
-                        .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/auth/login").permitAll()
-                        .requestMatchers("/auth/check").authenticated()
-
-                        .requestMatchers("/plants/all").permitAll()
-                        .requestMatchers("/uploads/**").permitAll()
-                        .requestMatchers("/tasks/all").permitAll()
-                        .requestMatchers("/plant-tasks/all").permitAll()
-                        .requestMatchers("/pests/all").permitAll()
-                        .requestMatchers("/test-mail").permitAll()
-                        .requestMatchers("/test-mail/current-tasks").permitAll()
-                        .requestMatchers("/test-mail/repeated-tasks").permitAll()
-                        .requestMatchers("/test-mail/normal-tasks").permitAll()
+                        .requestMatchers("/auth/signup", "/auth/login").permitAll()
+                        .requestMatchers("/plants/all", "/tasks/all", "/plant-tasks/all", "/pests/all").permitAll()
+                        .requestMatchers("/uploads/**", "/test").permitAll()
 
                         .anyRequest().authenticated()
                 )
 
                 .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
 
                 .authenticationProvider(authenticationProvider)

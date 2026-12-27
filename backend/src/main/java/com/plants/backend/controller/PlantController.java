@@ -1,16 +1,17 @@
 package com.plants.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.plants.backend.data.dtos.DTOMapper;
 import com.plants.backend.data.dtos.PlantDTO;
 import com.plants.backend.data.dtos.PlantTaskDTO;
-import com.plants.backend.data.entities.Common_pest;
-import com.plants.backend.data.entities.Plant;
-import com.plants.backend.data.entities.PlantTask;
-import com.plants.backend.data.entities.Task;
+import com.plants.backend.data.entities.*;
 import com.plants.backend.data.enums.*;
+import com.plants.backend.data.exceptions.CustomException;
+import com.plants.backend.data.exceptions.ErrorCode;
 import com.plants.backend.repository.PestRepository;
 import com.plants.backend.repository.PlantRepository;
 import com.plants.backend.repository.PlantTaskRepository;
+import com.plants.backend.repository.UserRepository;
 import com.plants.backend.service.PlantService;
 import com.plants.backend.service.TaskService;
 import org.apache.commons.lang3.StringUtils;
@@ -35,6 +36,7 @@ public class PlantController {
     private final PlantService plantService;
 
     private final PlantTaskRepository plantTaskRepository;
+    private final UserRepository userRepository;
 
     private final PestRepository pestRepository;
 
@@ -43,12 +45,13 @@ public class PlantController {
     private final TaskService taskService;
 
 
-    public PlantController(PlantService plantService, PlantTaskRepository plantTaskRepository, PestRepository pestRepository, PlantRepository plantRepository, TaskService taskService) {
+    public PlantController(PlantService plantService, PlantTaskRepository plantTaskRepository, PestRepository pestRepository, PlantRepository plantRepository, TaskService taskService, UserRepository userRepository) {
         this.plantService = plantService;
         this.plantTaskRepository = plantTaskRepository;
         this.pestRepository = pestRepository;
         this.plantRepository = plantRepository;
         this.taskService = taskService;
+        this.userRepository = userRepository;
     }
 
 
@@ -58,14 +61,36 @@ public class PlantController {
     }
 
     @GetMapping("/id/{Id}")
-    public Optional<Plant> getPlantById(@PathVariable Long Id) {
-        // Return details of a single user
-        return plantService.findPlantById(Id);
+    public Optional<PlantDTO> getPlantById(@PathVariable Long Id) {
+        return plantService.findPlantById(Id).map(DTOMapper::toPlantDTO);
     }
 
 
     @RequestMapping(value = "/add", method = RequestMethod.POST)
-    public ResponseEntity<?> addPlant(@RequestParam("name") String name, @RequestParam("origin") String origin, @RequestParam(value = "imageFile", required = false) MultipartFile imageFile, @RequestParam("hardiness") Hardiness hardiness, @RequestParam(value = "hardiness_info", required = false) String hardinessInfo, @RequestParam("ideal_location") Ideal_location idealLocation, @RequestParam("watering") Watering watering, @RequestParam("soil_type") Soil_type soilType, @RequestParam("perennial") Boolean perennial, @RequestParam(value = "featureList", required = false) List<Feature> featureList, @RequestParam("ideal_placement") Ideal_placement idealPlacement, @RequestParam(value = "propagation", required = false) String propagation, @RequestParam("fertilization_schedule") Fertilization_schedule fertilizationSchedule, @RequestParam(value = "uses", required = false) List<String> uses, @RequestParam(value = "commonPests", required = false) List<Long> commonPestIds, @RequestParam(value = "companionPlants", required = false) List<Long> companionPlantIds, @RequestPart(value = "plantTasks", required = false) List<PlantTaskDTO> plantTasks, @RequestParam(value = "isAlive", required = false) Boolean isAlive, @RequestParam(value = "extraInfo", required = false) String extraInfo, @RequestParam(value = "isVegetable", required = false) Boolean isVegetable, @RequestParam(value = "seedTime", required = false) SeedTime seedTime, @RequestParam(value = "harvestTimes", required = false) List<HarvestTime> harvestTimes, @RequestParam(value = "trimmingTimes", required = false) List<TrimmingTime> trimmingTimes, @RequestParam(value = "galleryImages", required = false) List<MultipartFile> galleryImages
+    public ResponseEntity<?> addPlant(@RequestParam("name") String name,
+                                      @RequestParam("origin") String origin,
+                                      @RequestParam(value = "imageFile", required = false) MultipartFile imageFile,
+                                      @RequestParam("hardiness") Hardiness hardiness,
+                                      @RequestParam(value = "hardiness_info", required = false) String hardinessInfo,
+                                      @RequestParam("ideal_location") Ideal_location idealLocation,
+                                      @RequestParam("watering") Watering watering,
+                                      @RequestParam("soil_type") Soil_type soilType,
+                                      @RequestParam("perennial") Boolean perennial,
+                                      @RequestParam(value = "featureList", required = false) List<Feature> featureList,
+                                      @RequestParam("ideal_placement") Ideal_placement idealPlacement,
+                                      @RequestParam(value = "propagation", required = false) String propagation,
+                                      @RequestParam("fertilization_schedule") Fertilization_schedule fertilizationSchedule,
+                                      @RequestParam(value = "uses", required = false) List<String> uses,
+                                      @RequestParam(value = "commonPests", required = false) List<Long> commonPestIds,
+                                      @RequestParam(value = "companionPlants", required = false) List<Long> companionPlantIds,
+                                      @RequestPart(value = "plantTasks", required = false) List<PlantTaskDTO> plantTasks,
+                                      @RequestParam(value = "isAlive", required = false) Boolean isAlive,
+                                      @RequestParam(value = "extraInfo", required = false) String extraInfo,
+                                      @RequestParam(value = "isVegetable", required = false) Boolean isVegetable,
+                                      @RequestParam(value = "seedTime", required = false) SeedTime seedTime,
+                                      @RequestParam(value = "harvestTimes", required = false) List<HarvestTime> harvestTimes,
+                                      @RequestParam(value = "trimmingTimes", required = false) List<TrimmingTime> trimmingTimes,
+                                      @RequestParam(value = "galleryImages", required = false) List<MultipartFile> galleryImages
 
     ) {
         System.out.println("Received POST /plants/add");
@@ -98,18 +123,11 @@ public class PlantController {
             plant.setUses(uses != null ? uses : new ArrayList<>());
             // 3. Fetch Common Pests by IDs
             if (commonPestIds != null && !commonPestIds.isEmpty()) {
-                List<Common_pest> commonPests = commonPestIds.stream().map(id -> pestRepository.findById(id).orElse(null)).filter(Objects::nonNull).collect(Collectors.toList());
-                plant.setCommonPests(commonPests);
+                plant.setCommonPests(plantService.findPestsByIds(commonPestIds));
             }
 
-            // System.out.println("Common Pests: " + plant.getCommonPests());
-
             if (companionPlantIds != null && !companionPlantIds.isEmpty()) {
-                // set compagnion Plats
-                List<Plant> plants = plantRepository.findAllById(companionPlantIds);
-                System.out.println("plants" + plants);
-                plant.setCompanionPlants(plants);
-
+                plant.setCompanionPlants(plantService.findPlantsByIds(companionPlantIds));
             }
 
 
@@ -144,7 +162,9 @@ public class PlantController {
             plantService.save(plant);
 
 
-            return ResponseEntity.ok(Map.of("success", true, "plant", plant));
+            return ResponseEntity.ok(Map.of("success", true, "plant", new PlantDTO(plant)));
+        } catch (CustomException e) {
+            throw e;
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("success", false, "error", e.getMessage()));
         }
@@ -291,7 +311,7 @@ public class PlantController {
 
             if (plantDTO.getCompanionPlants() != null && !plantDTO.getCompanionPlants().isEmpty()) {
                 System.out.println("Compagnion List updated");
-                List<Plant> plants = plantRepository.findAllById(plantDTO.getCompanionPlants());
+                List<Plant> plants = plantService.findPlantsByIds(plantDTO.getCompanionPlants());
 
                 System.out.println("plants" + plants);
                 existingPlant.setCompanionPlants(plants);
@@ -308,7 +328,7 @@ public class PlantController {
 
 
             if (plantDTO.getCommonPests() != null) {
-                List<Common_pest> newPests = pestRepository.findAllById(plantDTO.getCommonPests());
+                List<Common_pest> newPests = plantService.findPestsByIds(plantDTO.getCommonPests());
 
                 // Fetch current pests from managed entity
                 List<Common_pest> currentPests = existingPlant.getCommonPests();
@@ -346,7 +366,7 @@ public class PlantController {
                         throw new IllegalArgumentException("Task ID cannot be null");
                     }
 
-                    Task task = taskService.findTaskById(plantTaskDTO.getTaskId()).orElseThrow(() -> new IllegalArgumentException("Task not found for ID: " + plantTaskDTO.getTaskId()));
+                    Task task = taskService.requireTaskById(plantTaskDTO.getTaskId());
 
                     PlantTask plantTask = new PlantTask();
                     plantTask.setPlant(existingPlant);
@@ -392,6 +412,8 @@ public class PlantController {
             PlantDTO responseDTO = new PlantDTO(updatedPlant);
             return ResponseEntity.ok(Map.of("success", true, "plant", responseDTO));
 
+        } catch (CustomException e) {
+            throw e;
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("success", false, "error", "File processing error: " + e.getMessage()));
         } catch (Exception e) {
@@ -405,6 +427,8 @@ public class PlantController {
         try {
             plantService.deletePlantById(plantId);
             return ResponseEntity.ok(Map.of("success", true, "message", "Plant deleted successfully"));
+        } catch (CustomException e) {
+            throw e;
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("success", false, "message", "Plant not found"));
         }

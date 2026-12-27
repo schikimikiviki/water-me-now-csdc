@@ -40,6 +40,27 @@ public class User implements UserDetails {
         return List.of();
     }
 
+    public Integer getId() {
+        return id;
+    }
+
+    public User setId(Integer id) {
+        this.id = id;
+        return this;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getFullName() {
+        return fullName;
+    }
+
+    public Date getCreatedAt() {
+        return createdAt;
+    }
+
     public String getPassword() {
         return password;
     }
