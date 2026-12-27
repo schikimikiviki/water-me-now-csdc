@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.util.List;
+import java.util.Optional;
 
 @Entity
 @Table(name = "common_pests")
@@ -12,7 +13,8 @@ public class Common_pest {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
-
+    @ManyToOne
+    private User user;
     private String name;
     private String imageFile;
     private String todo;
@@ -31,13 +33,25 @@ public class Common_pest {
     }
 
 
-    public Common_pest(Long id, String name, String imageFile, String todo, List<Plant> plantList) {
+    public Common_pest(Long id, User user, String name, String imageFile, String todo, List<Plant> plantList) {
         super();
         this.id = id;
+        this.user = user;
         this.name = name;
         this.imageFile = imageFile;
         this.todo = todo;
         this.plantList = plantList;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(Optional<User> user) {
+        if (user.isPresent()) {
+            this.user = user.get();
+        }
+
     }
 
     public Long getId() {

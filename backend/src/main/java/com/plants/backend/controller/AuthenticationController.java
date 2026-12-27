@@ -68,7 +68,9 @@ public class AuthenticationController {
         //cookie.setDomain("your-domain.com");  
         response.addCookie(cookie);
 
-        LoginResponse loginResponse = new LoginResponse().setExpiresIn(jwtService.getExpirationTime());
+        LoginResponse loginResponse = new LoginResponse()
+                .setExpiresIn(jwtService.getExpirationTime())
+                .setToken(jwtToken);
 
         return ResponseEntity.ok(loginResponse);
     }

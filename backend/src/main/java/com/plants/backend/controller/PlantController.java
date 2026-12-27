@@ -67,7 +67,31 @@ public class PlantController {
 
 
     @RequestMapping(value = "/add", method = RequestMethod.POST)
-    public ResponseEntity<?> addPlant(@RequestParam("name") String name, @RequestParam("origin") String origin, @RequestParam(value = "imageFile", required = false) MultipartFile imageFile, @RequestParam("hardiness") Hardiness hardiness, @RequestParam(value = "hardiness_info", required = false) String hardinessInfo, @RequestParam("ideal_location") Ideal_location idealLocation, @RequestParam("watering") Watering watering, @RequestParam("soil_type") Soil_type soilType, @RequestParam("perennial") Boolean perennial, @RequestParam(value = "featureList", required = false) List<Feature> featureList, @RequestParam("ideal_placement") Ideal_placement idealPlacement, @RequestParam(value = "propagation", required = false) String propagation, @RequestParam("fertilization_schedule") Fertilization_schedule fertilizationSchedule, @RequestParam(value = "uses", required = false) List<String> uses, @RequestParam(value = "commonPests", required = false) List<Long> commonPestIds, @RequestParam(value = "companionPlants", required = false) List<Long> companionPlantIds, @RequestPart(value = "plantTasks", required = false) List<PlantTaskDTO> plantTasks, @RequestParam(value = "isAlive", required = false) Boolean isAlive, @RequestParam(value = "extraInfo", required = false) String extraInfo, @RequestParam(value = "isVegetable", required = false) Boolean isVegetable, @RequestParam(value = "seedTime", required = false) SeedTime seedTime, @RequestParam(value = "harvestTimes", required = false) List<HarvestTime> harvestTimes, @RequestParam(value = "trimmingTimes", required = false) List<TrimmingTime> trimmingTimes, @RequestParam(value = "galleryImages", required = false) List<MultipartFile> galleryImages, @RequestParam(value = "userEmail", required = true) String userEmail
+    public ResponseEntity<?> addPlant(@RequestParam("name") String name,
+                                      @RequestParam("origin") String origin,
+                                      @RequestParam(value = "imageFile", required = false) MultipartFile imageFile,
+                                      @RequestParam("hardiness") Hardiness hardiness,
+                                      @RequestParam(value = "hardiness_info", required = false) String hardinessInfo,
+                                      @RequestParam("ideal_location") Ideal_location idealLocation,
+                                      @RequestParam("watering") Watering watering,
+                                      @RequestParam("soil_type") Soil_type soilType,
+                                      @RequestParam("perennial") Boolean perennial,
+                                      @RequestParam(value = "featureList", required = false) List<Feature> featureList,
+                                      @RequestParam("ideal_placement") Ideal_placement idealPlacement,
+                                      @RequestParam(value = "propagation", required = false) String propagation,
+                                      @RequestParam("fertilization_schedule") Fertilization_schedule fertilizationSchedule,
+                                      @RequestParam(value = "uses", required = false) List<String> uses,
+                                      @RequestParam(value = "commonPests", required = false) List<Long> commonPestIds,
+                                      @RequestParam(value = "companionPlants", required = false) List<Long> companionPlantIds,
+                                      @RequestPart(value = "plantTasks", required = false) List<PlantTaskDTO> plantTasks,
+                                      @RequestParam(value = "isAlive", required = false) Boolean isAlive,
+                                      @RequestParam(value = "extraInfo", required = false) String extraInfo,
+                                      @RequestParam(value = "isVegetable", required = false) Boolean isVegetable,
+                                      @RequestParam(value = "seedTime", required = false) SeedTime seedTime,
+                                      @RequestParam(value = "harvestTimes", required = false) List<HarvestTime> harvestTimes,
+                                      @RequestParam(value = "trimmingTimes", required = false) List<TrimmingTime> trimmingTimes,
+                                      @RequestParam(value = "galleryImages", required = false) List<MultipartFile> galleryImages,
+                                      @RequestParam(value = "userEmail", required = true) String userEmail
 
     ) {
         System.out.println("Received POST /plants/add");

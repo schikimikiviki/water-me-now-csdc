@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Entity
 @Table(name = "tasks")
@@ -14,6 +15,9 @@ public class Task {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
+
+    @ManyToOne
+    private User user;
 
     private String name;
     private String imageFile;
@@ -29,9 +33,10 @@ public class Task {
     public Task() {
     }
 
-    public Task(Long id, String name, String imageFile, String todo, List<PlantTask> plantTasks, LocalDate date, Boolean isRepeated, Repetition repetition) {
+    public Task(Long id, User user, String name, String imageFile, String todo, List<PlantTask> plantTasks, LocalDate date, Boolean isRepeated, Repetition repetition) {
         super();
         this.id = id;
+        this.user = user;
         this.name = name;
         this.imageFile = imageFile;
         this.todo = todo;
@@ -39,6 +44,25 @@ public class Task {
         this.date = date;
         this.repetition = repetition;
         this.isRepeated = isRepeated;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(Optional<User> user) {
+        if (user.isPresent()) {
+            this.user = user.get();
+        }
+
+    }
+
+    public Boolean getRepeated() {
+        return isRepeated;
+    }
+
+    public void setRepeated(Boolean repeated) {
+        isRepeated = repeated;
     }
 
     public Boolean getIsRepeated() {

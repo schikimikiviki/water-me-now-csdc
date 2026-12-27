@@ -48,21 +48,11 @@ public class SecurityConfig {
                                         new CustomException(ErrorCode.UNAUTHORIZED)))
                 )
                 .authorizeHttpRequests(authz -> authz
-                        .requestMatchers("/auth/logout").authenticated()
+
                         .requestMatchers("/auth/signup").permitAll()
                         .requestMatchers("/auth/login").permitAll()
-                        .requestMatchers("/auth/**").authenticated()
+                        .requestMatchers("/auth/logout").authenticated()
                         .requestMatchers("/auth/check").authenticated()
-
-                        .requestMatchers("/plants/all").permitAll()
-                        .requestMatchers("/uploads/**").permitAll()
-                        .requestMatchers("/tasks/all").permitAll()
-                        .requestMatchers("/plant-tasks/all").permitAll()
-                        .requestMatchers("/pests/all").permitAll()
-                        .requestMatchers("/test-mail").permitAll()
-                        .requestMatchers("/test-mail/current-tasks").permitAll()
-                        .requestMatchers("/test-mail/repeated-tasks").permitAll()
-                        .requestMatchers("/test-mail/normal-tasks").permitAll()
 
                         .anyRequest().authenticated()
                 )

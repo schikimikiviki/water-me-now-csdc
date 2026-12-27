@@ -9,8 +9,10 @@ import com.plants.backend.data.dtos.TaskDTO;
 import com.plants.backend.data.entities.Plant;
 import com.plants.backend.data.entities.PlantTask;
 import com.plants.backend.data.entities.Task;
+import com.plants.backend.data.entities.User;
 import com.plants.backend.data.enums.Repetition;
 import com.plants.backend.repository.PlantTaskRepository;
+import com.plants.backend.repository.UserRepository;
 import com.plants.backend.service.PlantService;
 import com.plants.backend.service.TaskService;
 import org.apache.commons.lang3.StringUtils;
@@ -37,12 +39,14 @@ public class TaskController {
     private final TaskService taskService;
     private final PlantTaskRepository plantTaskRepository;
     private final PlantService plantService;
+    private final UserRepository userRepository;
 
 
-    public TaskController(TaskService taskService, PlantTaskRepository plantTaskRepository, PlantService plantService) {
+    public TaskController(TaskService taskService, PlantTaskRepository plantTaskRepository, PlantService plantService, UserRepository userRepository) {
         this.taskService = taskService;
         this.plantTaskRepository = plantTaskRepository;
         this.plantService = plantService;
+        this.userRepository = userRepository;
     }
 
 
@@ -65,7 +69,8 @@ public class TaskController {
             @RequestParam("date") LocalDate localdate,
             @RequestParam("isRepeated") Boolean isRepeated,
             @RequestParam("repetition") Repetition repetition,
-            @RequestParam(value = "plantList", required = false) List<Long> plantIds
+            @RequestParam(value = "plantList", required = false) List<Long> plantIds,
+            @RequestParam(value = "userEmail") String userEmail
     ) {
         System.out.println("Received POST /tasks/add");
         try {
@@ -79,9 +84,13 @@ public class TaskController {
                 Files.write(imagePath, imageFile.getBytes());
             }
 
+            // 1a find user
+            Optional<User> user = userRepository.findByEmail(userEmail);
+
             // 2. Create  Object
 
             Task task = new Task();
+            task.setUser(user);
             task.setName(name);
             task.setImageFile(imageName);
             task.setTodo(todo);

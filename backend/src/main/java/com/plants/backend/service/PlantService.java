@@ -22,7 +22,6 @@ public class PlantService {
     }
 
     public List<PlantDTO> findAll() {
-        /* return plantRepository.findAll(); */
         return plantRepository.findAll().stream()
                 .map(DTOMapper::toPlantDTO)
                 .collect(Collectors.toList());

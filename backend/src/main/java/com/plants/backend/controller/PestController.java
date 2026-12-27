@@ -4,7 +4,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.plants.backend.data.dtos.CommonPestDTO;
 import com.plants.backend.data.entities.Common_pest;
 import com.plants.backend.data.entities.Plant;
+import com.plants.backend.data.entities.User;
 import com.plants.backend.repository.PlantRepository;
+import com.plants.backend.repository.UserRepository;
 import com.plants.backend.service.PestService;
 import com.plants.backend.service.PlantService;
 import org.springframework.http.HttpStatus;
@@ -31,11 +33,13 @@ public class PestController {
     private final PlantService plantService;
 
     private final PlantRepository plantRepository;
+    private final UserRepository userRepository;
 
-    public PestController(PestService pestService, PlantService plantService, PlantRepository plantRepository) {
+    public PestController(PestService pestService, PlantService plantService, PlantRepository plantRepository, UserRepository userRepository) {
         this.pestService = pestService;
         this.plantService = plantService;
         this.plantRepository = plantRepository;
+        this.userRepository = userRepository;
     }
 
     @GetMapping("/all")
@@ -46,7 +50,8 @@ public class PestController {
 
     @PostMapping(value = "/add", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> addPest(@RequestPart("imageFile") MultipartFile imageFile,
-                                     @RequestPart("pestData") CommonPestDTO pestDTO) {
+                                     @RequestPart("pestData") CommonPestDTO pestDTO,
+                                     @RequestParam("userEmail") String email) {
 
         System.out.println("Received pestDTO: " + pestDTO);
         System.out.println("PlantList: " + (pestDTO.getPlantList()));
@@ -62,12 +67,16 @@ public class PestController {
                 Files.write(imagePath, imageFile.getBytes());
             }
 
+            // 1a Add user
+            Optional<User> user = userRepository.findByEmail(email);
+
             // 2. Convert DTO to Entity
             List<Plant> plants = plantRepository.findAllById(pestDTO.getPlantList());
 
             System.out.println("Plants found: " + (plants));
 
             Common_pest pest = new Common_pest();
+            pest.setUser(user);
             pest.setName(pestDTO.getName());
             pest.setTodo(pestDTO.getTodo());
             pest.setImageFile(imageName); // Save the renamed image
