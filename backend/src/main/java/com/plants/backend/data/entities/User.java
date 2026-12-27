@@ -44,6 +44,19 @@ public class User implements UserDetails {
         return id;
     }
 
+    public User setId(Integer id) {
+        this.id = id;
+        return this;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getFullName() {
+        return fullName;
+    }
+
     public Date getCreatedAt() {
         return createdAt;
     }

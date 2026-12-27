@@ -4,11 +4,21 @@ import com.plants.backend.data.entities.Common_pest;
 import com.plants.backend.data.entities.Plant;
 import com.plants.backend.data.entities.PlantTask;
 import com.plants.backend.data.entities.Task;
+import com.plants.backend.data.entities.User;
 
 import java.util.ArrayList;
 import java.util.stream.Collectors;
 
 public class DTOMapper {
+
+    public static RegisteredUserDTO toRegisteredUserDTO(User user) {
+        RegisteredUserDTO dto = new RegisteredUserDTO();
+        dto.setId(user.getId());
+        dto.setEmail(user.getEmail());
+        dto.setFullName(user.getFullName());
+        dto.setCreatedAt(user.getCreatedAt());
+        return dto;
+    }
 
     public static PlantDTO toPlantDTO(Plant plant) {
         PlantDTO dto = new PlantDTO();

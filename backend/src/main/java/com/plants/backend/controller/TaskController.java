@@ -4,15 +4,16 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.plants.backend.data.dtos.DTOMapper;
 import com.plants.backend.data.dtos.PlantTaskDTO;
 import com.plants.backend.data.dtos.TaskDTO;
 import com.plants.backend.data.entities.Plant;
 import com.plants.backend.data.entities.PlantTask;
 import com.plants.backend.data.entities.Task;
-import com.plants.backend.data.entities.User;
 import com.plants.backend.data.enums.Repetition;
-import com.plants.backend.repository.PlantTaskRepository;
-import com.plants.backend.repository.UserRepository;
+import com.plants.backend.data.exceptions.CustomException;
+import com.plants.backend.data.exceptions.ErrorCode;
+import com.plants.backend.security.CurrentUser;
 import com.plants.backend.service.PlantService;
 import com.plants.backend.service.TaskService;
 import org.apache.commons.lang3.StringUtils;
@@ -37,16 +38,14 @@ public class TaskController {
 
 
     private final TaskService taskService;
-    private final PlantTaskRepository plantTaskRepository;
     private final PlantService plantService;
-    private final UserRepository userRepository;
+    private final CurrentUser currentUser;
 
 
-    public TaskController(TaskService taskService, PlantTaskRepository plantTaskRepository, PlantService plantService, UserRepository userRepository) {
+    public TaskController(TaskService taskService, PlantService plantService, CurrentUser currentUser) {
         this.taskService = taskService;
-        this.plantTaskRepository = plantTaskRepository;
         this.plantService = plantService;
-        this.userRepository = userRepository;
+        this.currentUser = currentUser;
     }
 
 
@@ -56,8 +55,8 @@ public class TaskController {
     }
 
     @GetMapping("/id/{Id}")
-    public Optional<Task> getTaskById(@PathVariable Long Id) {
-        return taskService.findTaskById(Id);
+    public Optional<TaskDTO> getTaskById(@PathVariable Long Id) {
+        return taskService.findTaskById(Id).map(DTOMapper::toTaskDTO);
     }
 
 
@@ -69,8 +68,7 @@ public class TaskController {
             @RequestParam("date") LocalDate localdate,
             @RequestParam("isRepeated") Boolean isRepeated,
             @RequestParam("repetition") Repetition repetition,
-            @RequestParam(value = "plantList", required = false) List<Long> plantIds,
-            @RequestParam(value = "userEmail") String userEmail
+            @RequestParam(value = "plantList", required = false) List<Long> plantIds
     ) {
         System.out.println("Received POST /tasks/add");
         try {
@@ -84,13 +82,9 @@ public class TaskController {
                 Files.write(imagePath, imageFile.getBytes());
             }
 
-            // 1a find user
-            Optional<User> user = userRepository.findByEmail(userEmail);
-
             // 2. Create  Object
 
             Task task = new Task();
-            task.setUser(user);
             task.setName(name);
             task.setImageFile(imageName);
             task.setTodo(todo);
@@ -101,17 +95,15 @@ public class TaskController {
 
             // 3. Handle Plant Tasks
             if (plantIds != null && !plantIds.isEmpty()) {
-                List<PlantTask> tasks = plantIds.stream()
-                        .map(id -> plantTaskRepository.findById(id).orElse(null))
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toList());
-                task.setPlantTasks(tasks);
+                task.setPlantTasks(taskService.findPlantTasksByIds(plantIds));
             }
 
-            // 4. Save Plant
-            taskService.save(task);
+            // 4. Save Task
+            Task savedTask = taskService.save(task);
 
-            return ResponseEntity.ok(Map.of("success", true, "task", task));
+            return ResponseEntity.ok(Map.of("success", true, "task", DTOMapper.toTaskDTO(savedTask)));
+        } catch (CustomException e) {
+            throw e;
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("success", false, "error", e.getMessage()));
@@ -190,10 +182,10 @@ public class TaskController {
                         throw new IllegalArgumentException("Plant ID cannot be null");
                     }
 
-                    Plant plant = plantService.findPlantById(plantTaskDTO.getPlantId())
-                            .orElseThrow();
+                    Plant plant = plantService.requirePlantById(plantTaskDTO.getPlantId());
 
                     PlantTask plantTask = new PlantTask();
+                    plantTask.setUser(currentUser.get());
                     plantTask.setPlant(plant);
                     plantTask.setTask(existingTask);
                     plantTask.setTodo(StringUtils.defaultIfBlank(
@@ -217,8 +209,10 @@ public class TaskController {
 
             return ResponseEntity.ok(Map.of(
                     "success", true,
-                    "task", updatedTask
+                    "task", DTOMapper.toTaskDTO(updatedTask)
             ));
+        } catch (CustomException e) {
+            throw e;
         } catch (JsonProcessingException e) {
             System.err.println("JSON parsing error: " + e.getMessage());
             return ResponseEntity.badRequest().body("Invalid JSON format");
@@ -243,6 +237,8 @@ public class TaskController {
         try {
             taskService.deleteTaskById(taskId);
             return ResponseEntity.ok(Map.of("success", true, "message", "Task deleted successfully"));
+        } catch (CustomException e) {
+            throw e;
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("success", false, "message", "Task not found"));

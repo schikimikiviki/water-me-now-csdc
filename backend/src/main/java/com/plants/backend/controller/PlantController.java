@@ -1,6 +1,7 @@
 package com.plants.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.plants.backend.data.dtos.DTOMapper;
 import com.plants.backend.data.dtos.PlantDTO;
 import com.plants.backend.data.dtos.PlantTaskDTO;
 import com.plants.backend.data.entities.*;
@@ -60,9 +61,8 @@ public class PlantController {
     }
 
     @GetMapping("/id/{Id}")
-    public Optional<Plant> getPlantById(@PathVariable Long Id) {
-        // Return details of a single user
-        return plantService.findPlantById(Id);
+    public Optional<PlantDTO> getPlantById(@PathVariable Long Id) {
+        return plantService.findPlantById(Id).map(DTOMapper::toPlantDTO);
     }
 
 
@@ -90,8 +90,7 @@ public class PlantController {
                                       @RequestParam(value = "seedTime", required = false) SeedTime seedTime,
                                       @RequestParam(value = "harvestTimes", required = false) List<HarvestTime> harvestTimes,
                                       @RequestParam(value = "trimmingTimes", required = false) List<TrimmingTime> trimmingTimes,
-                                      @RequestParam(value = "galleryImages", required = false) List<MultipartFile> galleryImages,
-                                      @RequestParam(value = "userEmail", required = true) String userEmail
+                                      @RequestParam(value = "galleryImages", required = false) List<MultipartFile> galleryImages
 
     ) {
         System.out.println("Received POST /plants/add");
@@ -106,17 +105,8 @@ public class PlantController {
                 Files.write(imagePath, imageFile.getBytes());
             }
 
-            // 1a. User finden der hier dazugehört
-            Optional<User> user = userRepository.findByEmail(userEmail);
-            if (user.isEmpty()) {
-                throw new CustomException(ErrorCode.USER_NOT_FOUND);
-            }
-            ;
-
-
             // 2. Create Plant Object
             Plant plant = new Plant();
-            plant.setUser(user);
             plant.setName(name);
             plant.setOrigin(origin);
             plant.setImageFile(imageName);
@@ -133,18 +123,11 @@ public class PlantController {
             plant.setUses(uses != null ? uses : new ArrayList<>());
             // 3. Fetch Common Pests by IDs
             if (commonPestIds != null && !commonPestIds.isEmpty()) {
-                List<Common_pest> commonPests = commonPestIds.stream().map(id -> pestRepository.findById(id).orElse(null)).filter(Objects::nonNull).collect(Collectors.toList());
-                plant.setCommonPests(commonPests);
+                plant.setCommonPests(plantService.findPestsByIds(commonPestIds));
             }
 
-            // System.out.println("Common Pests: " + plant.getCommonPests());
-
             if (companionPlantIds != null && !companionPlantIds.isEmpty()) {
-                // set compagnion Plats
-                List<Plant> plants = plantRepository.findAllById(companionPlantIds);
-                System.out.println("plants" + plants);
-                plant.setCompanionPlants(plants);
-
+                plant.setCompanionPlants(plantService.findPlantsByIds(companionPlantIds));
             }
 
 
@@ -179,7 +162,9 @@ public class PlantController {
             plantService.save(plant);
 
 
-            return ResponseEntity.ok(Map.of("success", true, "plant", plant));
+            return ResponseEntity.ok(Map.of("success", true, "plant", new PlantDTO(plant)));
+        } catch (CustomException e) {
+            throw e;
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("success", false, "error", e.getMessage()));
         }
@@ -326,7 +311,7 @@ public class PlantController {
 
             if (plantDTO.getCompanionPlants() != null && !plantDTO.getCompanionPlants().isEmpty()) {
                 System.out.println("Compagnion List updated");
-                List<Plant> plants = plantRepository.findAllById(plantDTO.getCompanionPlants());
+                List<Plant> plants = plantService.findPlantsByIds(plantDTO.getCompanionPlants());
 
                 System.out.println("plants" + plants);
                 existingPlant.setCompanionPlants(plants);
@@ -343,7 +328,7 @@ public class PlantController {
 
 
             if (plantDTO.getCommonPests() != null) {
-                List<Common_pest> newPests = pestRepository.findAllById(plantDTO.getCommonPests());
+                List<Common_pest> newPests = plantService.findPestsByIds(plantDTO.getCommonPests());
 
                 // Fetch current pests from managed entity
                 List<Common_pest> currentPests = existingPlant.getCommonPests();
@@ -381,7 +366,7 @@ public class PlantController {
                         throw new IllegalArgumentException("Task ID cannot be null");
                     }
 
-                    Task task = taskService.findTaskById(plantTaskDTO.getTaskId()).orElseThrow(() -> new IllegalArgumentException("Task not found for ID: " + plantTaskDTO.getTaskId()));
+                    Task task = taskService.requireTaskById(plantTaskDTO.getTaskId());
 
                     PlantTask plantTask = new PlantTask();
                     plantTask.setPlant(existingPlant);
@@ -427,6 +412,8 @@ public class PlantController {
             PlantDTO responseDTO = new PlantDTO(updatedPlant);
             return ResponseEntity.ok(Map.of("success", true, "plant", responseDTO));
 
+        } catch (CustomException e) {
+            throw e;
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("success", false, "error", "File processing error: " + e.getMessage()));
         } catch (Exception e) {
@@ -440,6 +427,8 @@ public class PlantController {
         try {
             plantService.deletePlantById(plantId);
             return ResponseEntity.ok(Map.of("success", true, "message", "Plant deleted successfully"));
+        } catch (CustomException e) {
+            throw e;
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("success", false, "message", "Plant not found"));
         }

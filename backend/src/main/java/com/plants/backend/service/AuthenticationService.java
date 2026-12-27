@@ -1,6 +1,6 @@
 package com.plants.backend.service;
 
-
+import com.plants.backend.data.dtos.DTOMapper;
 import com.plants.backend.data.dtos.LoginUserDto;
 import com.plants.backend.data.dtos.RegisterUserDto;
 import com.plants.backend.data.dtos.RegisteredUserDTO;
@@ -10,11 +10,13 @@ import com.plants.backend.data.exceptions.ErrorCode;
 import com.plants.backend.repository.UserRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.sql.Date;
 import java.time.LocalDate;
+import java.util.Locale;
 
 @Service
 public class AuthenticationService {
@@ -34,44 +36,44 @@ public class AuthenticationService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    // register endpoint
     public RegisteredUserDTO signup(RegisterUserDto input) {
+        String email = normalizeEmail(input.getEmail());
 
-        // zuerst prüfen ob so ein User schon existiert -> wenn nicht Fehler
-        if (userRepository.existsByEmail(input.getEmail())) {
+        if (userRepository.existsByEmail(email)) {
             throw new CustomException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
 
-        RegisteredUserDTO registeredUserDTO = new RegisteredUserDTO();
-        LocalDate now = LocalDate.now();
-        registeredUserDTO.setCreatedAt(Date.valueOf(now));
-        registeredUserDTO.setFullName(input.getFullName());
-        registeredUserDTO.setEmail(input.getEmail());
-
         User user = new User()
                 .setFullName(input.getFullName())
-                .setEmail(input.getEmail())
+                .setEmail(email)
                 .setPassword(passwordEncoder.encode(input.getPassword()));
 
         User savedUser = userRepository.save(user);
-        // zuerst normal speichern, dann ID setzen
-        registeredUserDTO.setId(savedUser.getId());
-        if (savedUser.getCreatedAt() != null) {
-            registeredUserDTO.setCreatedAt(savedUser.getCreatedAt());
+        RegisteredUserDTO registeredUserDTO = DTOMapper.toRegisteredUserDTO(savedUser);
+        if (registeredUserDTO.getCreatedAt() == null) {
+            registeredUserDTO.setCreatedAt(Date.valueOf(LocalDate.now()));
         }
         return registeredUserDTO;
     }
 
-
     public User authenticate(LoginUserDto input) {
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        input.getEmail(),
-                        input.getPassword()
-                )
-        );
+        String email = normalizeEmail(input.getEmail());
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            email,
+                            input.getPassword()
+                    )
+            );
+        } catch (AuthenticationException exception) {
+            throw new CustomException(ErrorCode.INVALID_CREDENTIALS);
+        }
 
-        return userRepository.findByEmail(input.getEmail())
-                .orElseThrow();
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CREDENTIALS));
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

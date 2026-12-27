@@ -1,12 +1,13 @@
 package com.plants.backend.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.plants.backend.data.dtos.CommonPestDTO;
+import com.plants.backend.data.dtos.DTOMapper;
 import com.plants.backend.data.entities.Common_pest;
 import com.plants.backend.data.entities.Plant;
-import com.plants.backend.data.entities.User;
-import com.plants.backend.repository.PlantRepository;
-import com.plants.backend.repository.UserRepository;
+import com.plants.backend.data.exceptions.CustomException;
+import com.plants.backend.data.exceptions.ErrorCode;
 import com.plants.backend.service.PestService;
 import com.plants.backend.service.PlantService;
 import org.springframework.http.HttpStatus;
@@ -32,14 +33,9 @@ public class PestController {
 
     private final PlantService plantService;
 
-    private final PlantRepository plantRepository;
-    private final UserRepository userRepository;
-
-    public PestController(PestService pestService, PlantService plantService, PlantRepository plantRepository, UserRepository userRepository) {
+    public PestController(PestService pestService, PlantService plantService) {
         this.pestService = pestService;
         this.plantService = plantService;
-        this.plantRepository = plantRepository;
-        this.userRepository = userRepository;
     }
 
     @GetMapping("/all")
@@ -50,11 +46,14 @@ public class PestController {
 
     @PostMapping(value = "/add", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> addPest(@RequestPart("imageFile") MultipartFile imageFile,
-                                     @RequestPart("pestData") CommonPestDTO pestDTO,
-                                     @RequestParam("userEmail") String email) {
+                                     @RequestPart("pestData") String pestDataJson) {
 
-        System.out.println("Received pestDTO: " + pestDTO);
-        System.out.println("PlantList: " + (pestDTO.getPlantList()));
+        CommonPestDTO pestDTO;
+        try {
+            pestDTO = new ObjectMapper().readValue(pestDataJson, CommonPestDTO.class);
+        } catch (JsonProcessingException e) {
+            throw new CustomException(ErrorCode.VALIDATION_FAILED, "Invalid pestData JSON");
+        }
 
         try {
             // 1. Handle Image Upload
@@ -67,25 +66,23 @@ public class PestController {
                 Files.write(imagePath, imageFile.getBytes());
             }
 
-            // 1a Add user
-            Optional<User> user = userRepository.findByEmail(email);
-
             // 2. Convert DTO to Entity
-            List<Plant> plants = plantRepository.findAllById(pestDTO.getPlantList());
-
-            System.out.println("Plants found: " + (plants));
+            List<Plant> plants = pestDTO.getPlantList() != null
+                    ? pestService.findPlantsByIds(pestDTO.getPlantList())
+                    : List.of();
 
             Common_pest pest = new Common_pest();
-            pest.setUser(user);
             pest.setName(pestDTO.getName());
             pest.setTodo(pestDTO.getTodo());
-            pest.setImageFile(imageName); // Save the renamed image
+            pest.setImageFile(imageName);
             pest.setPlantList(plants);
 
             // 3. Save Pest
-            pestService.save(pest);
+            Common_pest savedPest = pestService.save(pest);
 
-            return ResponseEntity.ok(Map.of("success", true, "pest", pest));
+            return ResponseEntity.ok(Map.of("success", true, "pest", DTOMapper.toCommonPestDTO(savedPest)));
+        } catch (CustomException e) {
+            throw e;
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("success", false, "error", e.getMessage()));
@@ -93,9 +90,8 @@ public class PestController {
     }
 
     @GetMapping("/id/{Id}")
-    public Optional<Common_pest> getPestById(@PathVariable Long Id) {
-        // Return details of a single user
-        return pestService.findPestById(Id);
+    public Optional<CommonPestDTO> getPestById(@PathVariable Long Id) {
+        return pestService.findPestById(Id).map(DTOMapper::toCommonPestDTO);
     }
 
     @PatchMapping(value = "/{pestId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -151,7 +147,7 @@ public class PestController {
 
             // 4. Update plant associations if provided
             if (pestDTO.getPlantList() != null && !pestDTO.getPlantList().isEmpty()) {
-                List<Plant> plants = plantRepository.findAllById(pestDTO.getPlantList());
+                List<Plant> plants = pestService.findPlantsByIds(pestDTO.getPlantList());
                 existingPest.setPlantList(plants);
             }
 
@@ -160,8 +156,12 @@ public class PestController {
 
             return ResponseEntity.ok(Map.of(
                     "success", true,
-                    "pest", updatedPest
+                    "pest", DTOMapper.toCommonPestDTO(updatedPest)
             ));
+        } catch (CustomException e) {
+            throw e;
+        } catch (JsonProcessingException e) {
+            throw new CustomException(ErrorCode.VALIDATION_FAILED, "Invalid pestBody JSON");
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of(
@@ -183,6 +183,8 @@ public class PestController {
         try {
             pestService.deletePestById(pestId);
             return ResponseEntity.ok(Map.of("success", true, "message", "Pest deleted successfully"));
+        } catch (CustomException e) {
+            throw e;
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("success", false, "message", "Pest not found"));

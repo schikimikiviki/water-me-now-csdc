@@ -1,19 +1,23 @@
 package com.plants.backend.data.dtos;
 
-public class LoginUserDto {
-    private String email;
-    private String password;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 
+public class LoginUserDto {
+    @NotBlank
+    @Email
+    private String email;
+
+    @NotBlank
+    private String password;
 
     public LoginUserDto() {
     }
-
 
     public LoginUserDto(String email, String password) {
         this.email = email;
         this.password = password;
     }
-
 
     public String getEmail() {
         return email;

@@ -48,17 +48,15 @@ public class SecurityConfig {
                                         new CustomException(ErrorCode.UNAUTHORIZED)))
                 )
                 .authorizeHttpRequests(authz -> authz
-
-                        .requestMatchers("/auth/signup").permitAll()
-                        .requestMatchers("/auth/login").permitAll()
-                        .requestMatchers("/auth/logout").authenticated()
-                        .requestMatchers("/auth/check").authenticated()
+                        .requestMatchers("/auth/signup", "/auth/login").permitAll()
+                        .requestMatchers("/plants/all", "/tasks/all", "/plant-tasks/all", "/pests/all").permitAll()
+                        .requestMatchers("/uploads/**", "/test").permitAll()
 
                         .anyRequest().authenticated()
                 )
 
                 .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
 
                 .authenticationProvider(authenticationProvider)

@@ -1,11 +1,13 @@
 package com.plants.backend.data.dtos;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 // dieser DTO wird als Input verwendet -> fürs Frontend
 public class RegisterUserDto {
     @NotBlank
+    @Email
     private String email;
     @NotBlank
     private String password;

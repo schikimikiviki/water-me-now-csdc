@@ -17,6 +17,7 @@ public class Plant {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
     @ManyToOne
+    @JsonIgnore
     private User user;
     private String name;
     private String origin;

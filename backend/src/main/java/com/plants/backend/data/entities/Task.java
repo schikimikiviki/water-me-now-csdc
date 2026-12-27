@@ -1,5 +1,6 @@
 package com.plants.backend.data.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.plants.backend.data.enums.Repetition;
 import jakarta.persistence.*;
 
@@ -17,6 +18,7 @@ public class Task {
     private Long id;
 
     @ManyToOne
+    @JsonIgnore
     private User user;
 
     private String name;
