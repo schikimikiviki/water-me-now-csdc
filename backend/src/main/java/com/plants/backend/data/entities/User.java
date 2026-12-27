@@ -40,6 +40,14 @@ public class User implements UserDetails {
         return List.of();
     }
 
+    public Integer getId() {
+        return id;
+    }
+
+    public Date getCreatedAt() {
+        return createdAt;
+    }
+
     public String getPassword() {
         return password;
     }

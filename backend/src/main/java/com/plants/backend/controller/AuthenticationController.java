@@ -1,19 +1,24 @@
 package com.plants.backend.controller;
 
 import com.plants.backend.data.dtos.LoginUserDto;
+import com.plants.backend.data.dtos.LogoutUserDTO;
 import com.plants.backend.data.dtos.RegisterUserDto;
+import com.plants.backend.data.dtos.RegisteredUserDTO;
 import com.plants.backend.data.entities.User;
 import com.plants.backend.service.AuthenticationService;
 import com.plants.backend.service.JwtService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RequestMapping("/auth")
 @RestController
@@ -28,8 +33,8 @@ public class AuthenticationController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<User> register(@RequestBody RegisterUserDto registerUserDto) {
-        User registeredUser = authenticationService.signup(registerUserDto);
+    public ResponseEntity<RegisteredUserDTO> register(@Valid @RequestBody RegisterUserDto registerUserDto) {
+        RegisteredUserDTO registeredUser = authenticationService.signup(registerUserDto);
 
         return ResponseEntity.ok(registeredUser);
     }
@@ -63,24 +68,23 @@ public class AuthenticationController {
         //cookie.setDomain("your-domain.com");  
         response.addCookie(cookie);
 
-
         LoginResponse loginResponse = new LoginResponse().setExpiresIn(jwtService.getExpirationTime());
 
         return ResponseEntity.ok(loginResponse);
     }
 
-    /*
-     * @PostMapping("/login") public ResponseEntity<LoginResponse>
-     * authenticate(@RequestBody LoginUserDto loginUserDto) {
-     * System.out.println("Login endpoint hit"); User authenticatedUser =
-     * authenticationService.authenticate(loginUserDto);
-     *
-     * String jwtToken = jwtService.generateToken(authenticatedUser);
-     *
-     * LoginResponse loginResponse = new
-     * LoginResponse().setToken(jwtToken).setExpiresIn(jwtService.getExpirationTime(
-     * ));
-     *
-     * return ResponseEntity.ok(loginResponse); }
-     */
+    @PostMapping("/logout")
+    public ResponseEntity<Map<String, Boolean>> logOut_user(@RequestBody LogoutUserDTO logoutUserDTO, HttpServletResponse response) {
+
+        Cookie cookie = new Cookie("token", "");
+        cookie.setHttpOnly(true);
+        cookie.setPath("/");
+        cookie.setMaxAge(0);
+        response.addCookie(cookie);
+
+        SecurityContextHolder.clearContext();
+        return ResponseEntity.ok(Map.of("success", true));
+    }
+
+
 }
