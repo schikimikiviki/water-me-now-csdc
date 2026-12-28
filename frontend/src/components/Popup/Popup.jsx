@@ -4,6 +4,7 @@ import './Popup.css';
 import { patchSomethingWithId } from '../../helpers/functions';
 import UploadImage from '../UploadImage/UploadImage';
 import Gallery from '../Gallery/Gallery';
+import MediaImage from '../MediaImage/MediaImage';
 
 const Popup = ({
   onClose,
@@ -361,34 +362,64 @@ const Popup = ({
           </div>
           <div className='popup-body'>
             <div>
+              <label htmlFor='name'>Plant name:</label>
               <input
+                id='name'
                 type='text'
                 name='name'
-                style={{ fontSize: isMobile ? '12px' : '20px' }}
                 placeholder='Edit plant name'
                 value={plantName}
                 onChange={handleNameChange}
               />
+              <label htmlFor='origin'>Origin:</label>
               <input
+                id='origin'
                 type='text'
                 name='origin'
-                style={{ fontSize: isMobile ? '12px' : '20px' }}
                 placeholder='Edit plant origin'
                 value={origin}
                 onChange={handleOriginChange}
               />
-              <br />
-              <br />
               <h2>Main image</h2>
-              <div style={{ display: 'flex' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '16px',
+                  flexWrap: 'wrap',
+                  marginBottom: '16px',
+                }}
+              >
                 <UploadImage id='upload4' onUploadImage={handleUpload} />
-                <p>
-                  {
-                    typeof imageFile === 'string'
-                      ? imageFile // existing filename
-                      : imageFile?.name || '' // new File object
-                  }
-                </p>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                      color: 'var(--ink-muted)',
+                    }}
+                  >
+                    Current image
+                  </span>
+                  <MediaImage
+                    imageFile={imageFile}
+                    alt={plantName}
+                    width={120}
+                    height={120}
+                    label='No image'
+                    className='img-plant'
+                  />
+                </div>
               </div>
               <h2>Gallery Images</h2>
               <Gallery
@@ -399,11 +430,13 @@ const Popup = ({
               <hr className='hr-styled' />
               <label htmlFor='hardiness'>Choose hardiness:</label>
               <select
-                value={hardiness}
+                value={hardiness ?? ''}
                 onChange={handleHardinessChange}
                 name='hardiness'
                 id='hardiness-label'
+                required
               >
+                <option value=''>-- select --</option>
                 <option value='FULLY_HARDY'>Fully hardy</option>
                 <option value='PARTIALLY_HARDY'>Partially hardy</option>
                 <option value='NOT_HARDY'>Not hardy</option>
@@ -420,11 +453,13 @@ const Popup = ({
               <hr className='hr-styled' />
               <label htmlFor='idealLocation'>Choose ideal location:</label>
               <select
-                value={idealLocation}
+                value={idealLocation ?? ''}
                 onChange={handleIdealLocationChange}
                 name='idealLocation'
                 id='idealLocation'
+                required
               >
+                <option value=''>-- select --</option>
                 <option value='FULL_SUN'>Full Sun</option>
                 <option value='INDIRECT_SUN'>Indirect Sun</option>
                 <option value='SHADOW'>Shadow</option>
@@ -432,11 +467,13 @@ const Popup = ({
               <br />
               <label htmlFor='soilType'>Choose soil type:</label>
               <select
-                value={soilType}
+                value={soilType ?? ''}
                 onChange={handleSoilTypeChange}
                 name='soilType'
                 id='soilType'
+                required
               >
+                <option value=''>-- select --</option>
                 <option value='CULTIVATION_SOIL'>Cultivation soil</option>
                 <option value='PALM_SOIL'>Palm soil</option>
                 <option value='POTTING_SOIL'>Potting soil</option>
@@ -452,11 +489,13 @@ const Popup = ({
               <br />
               <label htmlFor='perennial'>Choose perennial type:</label>
               <select
-                value={perennial}
+                value={perennial ?? ''}
                 onChange={handlePerennialChange}
                 name='perennial'
                 id='perennial'
+                required
               >
+                <option value=''>-- select --</option>
                 <option value='true'>yes</option>
                 <option value='false'>no</option>
               </select>
@@ -490,43 +529,24 @@ const Popup = ({
                   </div>
                 ))}
               </div>
-              <div>
-                <label htmlFor='extraInfo'>Extra info:</label>
-                <input
-                  type='text'
-                  name={extraInfo}
-                  style={{ fontSize: isMobile ? '12px' : '20px' }}
-                  placeholder='Edit extra info for this plant'
-                  defaultValue={extraInfo}
-                  onChange={(e) => {
-                    setExtraInfo(e.target.value);
-                  }}
-                />
-              </div>
-              <div>
-                <label htmlFor='isAlive'>Alive status:</label>
-
-                <select value={isAlive ?? ''} onChange={handleIsAliveChange}>
-                  <option value=''>-- select --</option>
-                  <option value='true'>yes</option>
-                  <option value='false'>no</option>
-                </select>
-              </div>
             </div>
             <div>
               <label htmlFor='idealPlacement'>Choose ideal placement:</label>
               <select
-                value={idealPlacement}
+                value={idealPlacement ?? ''}
                 onChange={handleIdealPlacementChange}
                 name='idealPlacement'
                 id='idealPlacement'
+                required
               >
+                <option value=''>-- select --</option>
                 <option value='INDOORS'>Indoors</option>
                 <option value='OUTDOORS'>Outdoors</option>
                 <option value='INDOORS_AND_OUTDOORS'>
                   Indoors and outdoors
                 </option>
               </select>
+              <label htmlFor='propagation'>Propagation:</label>
               <input
                 type='text'
                 id='propagation'
@@ -671,6 +691,32 @@ const Popup = ({
                   <option value='false'>no</option>
                 </select>
               </div>
+              <div>
+                <label htmlFor='extraInfo'>Extra info:</label>
+                <input
+                  id='extraInfo'
+                  type='text'
+                  name='extraInfo'
+                  placeholder='Edit extra info for this plant'
+                  defaultValue={extraInfo}
+                  onChange={(e) => {
+                    setExtraInfo(e.target.value);
+                  }}
+                />
+              </div>
+              <div>
+                <label htmlFor='isAlive'>Alive status:</label>
+
+                <select
+                  id='isAlive'
+                  value={isAlive ?? ''}
+                  onChange={handleIsAliveChange}
+                >
+                  <option value=''>-- select --</option>
+                  <option value='true'>yes</option>
+                  <option value='false'>no</option>
+                </select>
+              </div>
               {areVegetableFieldsOpen && (
                 <>
                   <u style={{ paddingBottom: '10px' }}>
@@ -679,11 +725,12 @@ const Popup = ({
                   <div>
                     <label htmlFor='seedTime'>Choose best planting time:</label>
                     <select
-                      value={seedTime}
+                      value={seedTime ?? ''}
                       onChange={handleIdealSeedChange}
                       name='seedTime'
                       id='seedTime'
                     >
+                      <option value=''>-- select --</option>
                       <option value='END_OF_JANUARY_BEGINNING_OF_FEBRUARY'>
                         End of january - beginning of february
                       </option>

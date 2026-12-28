@@ -3,9 +3,9 @@ import { getRequest, deleteSomethingWithId } from '../../helpers/functions';
 import { useAuth } from '../../AuthContext.jsx';
 import './TaskList.css';
 import TaskPopup from '../TaskPopup/TaskPopup';
+import TaskDetailModal from '../TaskDetailModal/TaskDetailModal';
 import ConfirmModal from '../ConfirmModal/ConfirmModal';
-import { Link } from 'react-router-dom';
-import { pathToUploads } from '../../helpers/constants';
+import MediaImage from '../MediaImage/MediaImage';
 import { formatDateVienna, formatRepetitionCycle } from '../../helpers/dateUtils';
 
 function TaskList() {
@@ -13,16 +13,17 @@ function TaskList() {
   const { isLoggedIn } = useAuth();
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [chosenTask, setChosenTask] = useState(null);
+  const [detailTask, setDetailTask] = useState(null);
   const [plants, setPlants] = useState(null);
   const [taskToDelete, setTaskToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
   const fetchData = async () => {
-    let tasksRes = await getRequest('tasks');
+    const tasksRes = await getRequest('tasks');
     setTasks(Array.isArray(tasksRes) ? tasksRes : []);
 
-    let plantsRes = await getRequest('plants');
+    const plantsRes = await getRequest('plants');
     setPlants(Array.isArray(plantsRes) ? plantsRes : []);
   };
 
@@ -31,12 +32,7 @@ function TaskList() {
   }, []);
 
   const handleTaskEdit = (id) => {
-    console.log('Editing task with id', id);
     setChosenTask(tasks.find((task) => task.id === id));
-    openPopup();
-  };
-
-  const openPopup = () => {
     setIsPopupOpen(true);
   };
 
@@ -77,25 +73,14 @@ function TaskList() {
     }
   };
 
-  const generatePlantForPlantId = (plantID, todo) => {
-    if (plants?.length > 0) {
-      let chosenPlant = plants.find((plant) => plant.id == plantID);
-      if (!chosenPlant) return null;
-
-      return (
-        <p>
-          <Link to={`/plants/${chosenPlant.id}`}>
-            {chosenPlant.name} : {todo}
-          </Link>
-        </p>
-      );
-    }
-    return null;
-  };
-
   return (
     <div className='page-div'>
-      <h1>Tasks</h1>
+      <div className='plant-list-header' style={{ marginBottom: '24px' }}>
+        <h1>Tasks</h1>
+        <span className='plant-count-label'>
+          {tasks ? tasks.length : 0} tasks
+        </span>
+      </div>
 
       {deleteError && (
         <div className='list-error-banner' role='alert'>
@@ -110,92 +95,114 @@ function TaskList() {
           <p>No planned care tasks</p>
         </div>
       ) : (
-        <ul>
-          {tasks.map((task) => (
-            <div key={task.id} className='container-plant'>
-              <div>
-                <p className='plant-id'>{task.id}</p>
-                <img
-                  src={pathToUploads + task.imageFile}
-                  alt={task.name}
-                  width={250}
-                  height={350}
-                  className='img-plant'
-                />
-                {isLoggedIn ? (
-                  <div className='admin-functions'>
-                    <div
-                      role='button'
-                      tabIndex={0}
+        <div className='tasks-grid'>
+          {tasks.map((task) => {
+            const isRepeated = Boolean(
+              task.isRepeated || task.repeatedTaskFlag
+            );
+            const cycle = formatRepetitionCycle(
+              task.repetition || task.repetitionCycle
+            );
+            return (
+              <article className='task-grid-card' key={task.id}>
+                <div className='task-card-top-strip'>
+                  <span className='plant-id'>#{task.id}</span>
+                  <span className='task-cycle-tag'>
+                    {isRepeated ? cycle || 'Repeating' : 'One-time'}
+                  </span>
+                </div>
+
+                <button
+                  type='button'
+                  className='plant-card-media-link plant-card-media-btn'
+                  onClick={() => setDetailTask(task)}
+                  aria-label={`View details for ${task.name}`}
+                >
+                  <MediaImage
+                    imageFile={task.imageFile}
+                    alt={task.name}
+                    width={320}
+                    height={180}
+                    label='No task photo'
+                    className='plant-card-img'
+                  />
+                </button>
+
+                <div className='plant-card-heading'>
+                  <button
+                    type='button'
+                    className='plant-card-title-btn'
+                    onClick={() => setDetailTask(task)}
+                  >
+                    <h2 className='plant-card-title'>{task.name}</h2>
+                  </button>
+                  <div className='task-card-todo'>{task.todo}</div>
+                </div>
+
+                <div className='plant-card-meta'>
+                  <div className='plant-card-meta-row'>
+                    <span>Due</span>
+                    <strong>{formatDateVienna(task.date)}</strong>
+                  </div>
+                  <div className='plant-card-meta-row'>
+                    <span>Plants</span>
+                    <strong>
+                      {task.plantTasks?.length > 0
+                        ? `${task.plantTasks.length} linked`
+                        : 'Generic'}
+                    </strong>
+                  </div>
+                </div>
+
+                <button
+                  type='button'
+                  className='plant-card-details-link'
+                  onClick={() => setDetailTask(task)}
+                >
+                  View details →
+                </button>
+
+                {isLoggedIn && (
+                  <div className='admin-functions plant-card-actions'>
+                    <button
+                      type='button'
+                      className='card-action-btn retro-btn-outline'
                       aria-label={`Edit ${task.name}`}
-                      onClick={() => {
-                        handleTaskEdit(task.id);
-                      }}
+                      onClick={() => handleTaskEdit(task.id)}
                     >
-                      🖊️
-                    </div>
-                    <div
-                      role='button'
-                      tabIndex={0}
+                      Edit
+                    </button>
+                    <button
+                      type='button'
+                      className='card-action-btn'
                       aria-label={`Delete ${task.name}`}
-                      onClick={() => {
-                        requestTaskDelete(task);
-                      }}
+                      onClick={() => requestTaskDelete(task)}
                     >
-                      🗑️
-                    </div>
+                      Delete
+                    </button>
                   </div>
-                ) : (
-                  <div></div>
                 )}
-              </div>
-              <div className='plant-details'>
-                <div className='plant-shortinfo'>
-                  <Link to={`/tasks/${task.id}`}>
-                    <h2>{task.name}</h2>
-                  </Link>
-                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
-                <hr />
-                <div>
-                  🌿 <u className='space'>Todo:</u> {task.todo}
-                </div>
-                <div className='flex'>
-                  🌿 <u className='space'>Due date:</u>{' '}
-                  <div>{formatDateVienna(task.date)}</div>
-                </div>
-                {(task.isRepeated || task.repeatedTaskFlag) && (
-                  <div>
-                    🔁 <u className='space'>Repeats:</u>{' '}
-                    {formatRepetitionCycle(
-                      task.repetition || task.repetitionCycle
-                    ) || 'Yes'}
-                  </div>
-                )}
+      {detailTask && (
+        <TaskDetailModal
+          task={detailTask}
+          plants={plants}
+          onClose={() => setDetailTask(null)}
+          onEdit={isLoggedIn ? handleTaskEdit : null}
+        />
+      )}
 
-                {task.plantTasks && task.plantTasks.length > 0 && (
-                  <div>
-                    🌿 <u className='space'>Plants for task:</u>
-                    <ul>
-                      {task.plantTasks.map((pt, index) => (
-                        <li key={index}>
-                          {generatePlantForPlantId(pt.plantId, pt.todo)}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-          {isPopupOpen && (
-            <TaskPopup
-              taskData={chosenTask}
-              onClose={closePopup}
-              allPlants={plants}
-            />
-          )}
-        </ul>
+      {isPopupOpen && (
+        <TaskPopup
+          taskData={chosenTask}
+          onClose={closePopup}
+          allPlants={plants}
+        />
       )}
 
       <ConfirmModal

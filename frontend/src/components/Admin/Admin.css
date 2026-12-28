@@ -1,132 +1,349 @@
-input {
-  background-color: white;
-  font-size: 20px;
-  border-radius: 20px;
-  margin: 5px;
-  padding: 5px;
-  color: black;
-  font-family: 'Poppins', sans-serif;
-  border-color: black;
-}
-
 input::placeholder {
-  color: black;
-  opacity: 1;
+  color: var(--ink-muted);
+  opacity: 0.85;
 }
 
 .post-box {
-  border: 2px solid white;
-  border-radius: 20px;
-  padding: 10px;
-  width: 33%;
-  background-color: var(--color-blue);
-  color: black;
+  border: 2px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  padding: 20px;
+  flex: 1 1 300px;
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.add-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.add-page-header h1 {
+  margin: 0;
+}
+
+.add-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 0;
+}
+
+.add-tab-btn {
+  padding: 12px 22px;
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-bottom: none;
+  box-shadow: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transform: translateY(2px);
+  outline: none;
+}
+
+.add-tab-btn:hover {
+  background-color: var(--sheet-bg);
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.add-tab-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.add-tab-plant-active,
+.add-tab-plant-active:hover {
+  background-color: var(--secondary);
+  color: var(--ink);
+  position: relative;
+  z-index: 2;
+  padding-bottom: 14px;
+}
+
+.add-tab-task-active,
+.add-tab-task-active:hover {
+  background-color: var(--accent);
+  color: var(--sheet-bg);
+  position: relative;
+  z-index: 2;
+  padding-bottom: 14px;
+}
+
+.add-tab-pest-active,
+.add-tab-pest-active:hover {
+  background-color: var(--ink);
+  color: var(--sheet-bg);
+  position: relative;
+  z-index: 2;
+  padding-bottom: 14px;
+}
+
+.add-panel {
+  border: 2px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  background-color: var(--surface);
+  color: var(--ink);
+  position: relative;
+  z-index: 1;
+}
+
+.add-panel-header {
+  padding: 14px 24px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.add-panel-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.add-panel-header-plant,
+.add-panel-header-plant h2 {
+  background-color: var(--secondary);
+  color: var(--ink);
+}
+
+.add-panel-header-task,
+.add-panel-header-task h2 {
+  background-color: var(--accent);
+  color: var(--sheet-bg);
+}
+
+.add-panel-header-pest,
+.add-panel-header-pest h2 {
+  background-color: var(--ink);
+  color: var(--sheet-bg);
+}
+
+.add-panel-body {
+  padding: 24px;
+}
+
+.post-box-clean {
+  width: 100%;
 }
 
 .form-add {
   display: flex;
   flex-direction: column;
+  gap: 10px;
 }
 
-.form-add input {
-  max-width: 280px;
+.form-add-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 32px;
+  align-items: start;
 }
 
-select {
-  font-family: 'Poppins', sans-serif;
-  background-color: white;
-  color: black;
-  padding: 5px;
-  margin: 5px;
-  font-size: 20px;
-  border-radius: 20px;
-  border: 2px solid black;
+.form-add-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.add-single-col {
+  width: 100%;
+}
+
+.add-single-col .post-box {
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  background-color: transparent;
+}
+
+.add-field-hint {
+  margin: -4px 0 2px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.add-empty-list {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.add-tag-list {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.add-tag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background-color: var(--sheet-bg);
+  border: 2px solid var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.add-panel-body .plant-tasks-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.add-panel-body .plant-tasks-checkboxes > div {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.add-panel-body .plant-tasks-checkboxes > div input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.add-panel-body .plant-tasks-checkboxes > div label {
+  margin: 0;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.add-panel-body .plant-tasks-checkboxes > div input[type='text'] {
+  grid-column: 1 / -1;
+  font-size: 0.95rem !important;
+}
+
+.form-add-submit-row {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 16px;
+  border-top: 1.5px solid var(--rule);
+}
+
+.form-add-submit-row button {
+  min-width: 180px;
+}
+
+@media (max-width: 860px) {
+  .form-add-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .add-panel-body {
+    padding: 18px;
+  }
+
+  .add-tab-btn {
+    padding: 10px 14px;
+    font-size: 0.78rem;
+  }
+
+  .form-add-submit-row {
+    justify-content: stretch;
+  }
+
+  .form-add-submit-row button {
+    width: 100%;
+  }
+}
+
+.form-add input,
+.form-add select {
+  width: 100%;
+  max-width: 100%;
 }
 
 .custom-file-upload {
-  padding: 5px;
-  margin: 5px;
+  padding: 8px 14px;
   cursor: pointer;
-  background-color: white;
-  color: black;
-  background-color: rgb(230, 229, 229);
-  border-radius: 20px;
-  border: none;
-  font-size: 20px;
-  border: 2px solid black;
+  background-color: var(--secondary);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .hr-styled {
-  width: 80%;
-  margin-top: 20px;
-  margin-bottom: 20px;
+  width: 100%;
+  border: none;
+  border-top: 1.5px solid var(--rule);
+  margin: 14px 0;
+}
+
+.feature-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .feature-checkboxes input[type='checkbox'] {
-  /* Remove default checkbox styling */
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-
   width: 18px;
   height: 18px;
-  border: 2px solid #888;
-  border-radius: 4px;
+  accent-color: var(--accent);
   cursor: pointer;
-  outline: none;
-  transition: all 0.2s ease-in-out;
-  position: relative;
-  background-color: #fff;
-}
-
-.feature-checkboxes input[type='checkbox']:checked {
-  background-color: var(--color-yellow);
-  border-color: var(--color-yellow);
-}
-
-/* Add a checkmark */
-.feature-checkboxes input[type='checkbox']:checked::after {
-  content: '✔';
-  color: white;
-  font-size: 14px;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -55%);
-}
-
-.feature-checkboxes input[type='checkbox']:hover {
-  border-color: #666;
 }
 
 .feature-checkboxes div {
   display: flex;
   align-items: center;
-}
-
-#warning {
-  padding-bottom: 5px;
-  padding-top: 5px;
-  color: rgb(183, 26, 26);
-  font-weight: bolder;
+  gap: 8px;
 }
 
 .feature-checkboxes label {
-  margin-left: 8px;
   cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-  margin-top: 3px;
-  font-size: 18px;
+  font-size: 0.92rem;
+}
+
+#warning {
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border: 2px solid var(--ink);
+  font-weight: 600;
 }
 
 .remove-button {
-  padding: 5px 10px 5px 10px;
-  margin-left: 10px;
-  background-color: var(--color-red);
-  border: 2px solid black;
+  padding: 3px 8px;
+  margin-left: 8px;
+  font-size: 0.75rem;
+  box-shadow: 2px 2px 0 var(--ink);
+}
 
-  &:hover {
-    border: 2px solid black;
+.message {
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border: 2px solid var(--ink);
+  background-color: var(--sheet-bg);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .post-box {
+    width: 100%;
   }
 }

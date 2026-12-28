@@ -14,75 +14,175 @@
 }
 
 :root {
-  font-family: 'Poppins', sans-serif;
+  /* Vintage 70s Hippie palette (approved mockup) */
+  --outer-bg: #f5adc1;
+  --sheet-bg: #ffebb7;
+  --surface: #fff4d4;
+  --ink: #243763;
+  --ink-muted: #6f5a44;
+  --rule: #ad8e70;
+  --accent: #ff6e31;
+  --accent-ink: #ffebb7;
+  --secondary: #f5adc1;
+
+  /* Compatibility aliases for existing stylesheets */
+  --color-blue: #243763;
+  --color-pink: #f5adc1;
+  --color-green: #ff6e31;
+  --color-red: #ff6e31;
+  --color-yellow: #f5adc1;
+  --color-black: #243763;
+
+  --font-display: 'Cooper Black', 'Rockwell', 'Palatino Linotype', Georgia, serif;
+  --font-body: 'Poppins', 'Optima', 'Candara', sans-serif;
+
+  font-family: var(--font-body);
   line-height: 1.5;
   font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: var(--color-pink);
+  color: var(--ink);
+  background-color: var(--outer-bg);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  --color-blue: #95b8d1;
-  --color-pink: #ea9ab2;
-  --color-green: #60d394;
-  --color-red: #ff9b85;
-  --color-yellow: #ffd97d;
 }
 
-.page-div {
-  padding: 2%;
-}
-
-a {
-  font-weight: 500;
-  color: #526776;
-  text-decoration: inherit;
-}
-a:hover {
-  color: var(--color-black);
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
+  min-height: 100vh;
+  background-color: var(--outer-bg);
+  color: var(--ink);
+  /* Future Vicy asset: 1440×900 px repeating 70s wavy wallpaper tile
+  background-image: url('./assets/images/bg-tile.png');
+  background-repeat: repeat;
+  */
+}
+
+/* Prevent background page scrolling whenever any popup/modal is open */
+body:has(.popup-overlay, .confirm-modal-overlay) {
+  overflow: hidden;
+}
+
+#root {
+  width: 100%;
   min-height: 100vh;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-  font-family: 'Fredoka';
-  color: white;
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  color: var(--ink);
+  letter-spacing: -0.015em;
 }
 
-h2 {
-  font-family: 'Fredoka';
+h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.08;
+  margin-top: 0;
+}
+
+a {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--accent);
 }
 
 button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1.5em;
-  font-weight: 500;
-  font-family: 'Fredoka';
-  background-color: var(--color-green);
+  border-radius: 0;
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 0.55em 1.25em;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-family: var(--font-body);
+  background-color: var(--accent);
+  color: var(--accent-ink);
   cursor: pointer;
-  color: black;
-  margin-bottom: 10px;
-  transition: border-color 0.25s;
+  margin-bottom: 0;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-button:hover {
-  border-color: #646cff;
+
+button:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink);
 }
-button:focus,
+
+button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.retro-btn-outline {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.page-div {
+  width: 100%;
+  padding: 28px 32px;
+}
+
+input[type='text'],
+input[type='email'],
+input[type='password'],
+input[type='date'],
+select,
+textarea {
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  outline: none;
+}
+
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.2rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%),
+    linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+  background-position: calc(100% - 14px) center, calc(100% - 9px) center;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  box-shadow: 3px 3px 0 var(--accent);
+}
+
+@media (max-width: 640px) {
+  .page-div {
+    padding: 20px 16px;
+  }
 }

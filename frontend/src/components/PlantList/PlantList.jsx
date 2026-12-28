@@ -2,24 +2,23 @@ import { useState, useEffect } from 'react';
 import { getRequest, deleteSomethingWithId } from '../../helpers/functions';
 import { useAuth } from '../../AuthContext.jsx';
 import './PlantList.css';
-import SunIcon from '../../assets/images/sun.svg';
-import SunCloudIcon from '../../assets/images/suncloud.svg';
-import CloudIcon from '../../assets/images/cloudy.svg';
-import SnowflakeIcon from '../../assets/images/snowflake.svg';
-import NoSlowFlakeIcon from '../../assets/images/no-snowflake.svg';
-import PerennialIcon from '../../assets/images/perennial.svg';
-import NotPerennialIcon from '../../assets/images/not-perennial.svg';
-import GraveIcon from '../../assets/images/grave.png';
 import Popup from '../Popup/Popup';
+import PlantDetailModal from '../PlantDetailModal/PlantDetailModal';
 import ConfirmModal from '../ConfirmModal/ConfirmModal';
-import { Link } from 'react-router-dom';
-import { pathToUploads } from '../../helpers/constants';
+import MediaImage from '../MediaImage/MediaImage';
+
+function formatEnum(value) {
+  if (!value) return '—';
+  const str = String(value).replaceAll('_', ' ').toLowerCase();
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
 
 function PlantList() {
   const [plants, setPlants] = useState(null);
   const { isLoggedIn } = useAuth();
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [chosenPlant, setChosenPlant] = useState(null);
+  const [detailPlant, setDetailPlant] = useState(null);
   const [pests, setPests] = useState(null);
   const [tasks, setTasks] = useState(null);
   const [relevantTaskObject, setRelevantTaskObject] = useState({});
@@ -30,15 +29,15 @@ function PlantList() {
   const [deleteError, setDeleteError] = useState('');
 
   const fetchData = async () => {
-    let tasksRes = await getRequest('tasks');
+    const tasksRes = await getRequest('tasks');
     const safeTasks = Array.isArray(tasksRes) ? tasksRes : [];
     setTasks(safeTasks);
 
-    let plantsRes = await getRequest('plants');
+    const plantsRes = await getRequest('plants');
     const safePlants = Array.isArray(plantsRes) ? plantsRes : [];
     setPlants(safePlants);
 
-    let pestsRes = await getRequest('pests');
+    const pestsRes = await getRequest('pests');
     const safePests = Array.isArray(pestsRes) ? pestsRes : [];
     setPests(safePests);
 
@@ -56,10 +55,6 @@ function PlantList() {
   useEffect(() => {
     fetchData();
   }, []);
-
-  const openPopup = () => {
-    setIsPopupOpen(true);
-  };
 
   const closePopup = () => {
     setIsPopupOpen(false);
@@ -100,48 +95,8 @@ function PlantList() {
   };
 
   const handlePlantEdit = (id) => {
-    console.log('Editing plant with id', id);
     setChosenPlant(plants.find((plant) => plant.id === id));
-    console.log(
-      'this is the data we work with: ',
-      plants.find((plant) => plant.id === id)
-    );
-
-    openPopup();
-  };
-
-  const getCompanionList = (idList) => {
-    const companions = plants.filter((plant) => idList.includes(plant.id));
-
-    return (
-      <ul className='companion-list'>
-        {companions.map((plant) => (
-          <Link key={plant.id} to={`/plants/${plant.id}`}>
-            <li>{plant.name}</li>
-          </Link>
-        ))}
-      </ul>
-    );
-  };
-
-  const generateCommonPestList = (idList) => {
-    if (pests?.length > 0) {
-      const pestsFiltered = pests.filter((pest) => idList.includes(pest.id));
-
-      return (
-        <ul>
-          {pestsFiltered.map((pest) => (
-            <Link key={pest.id} to={`/pests/${pest.id}`}>
-              <li>{pest.name}</li>
-            </Link>
-          ))}
-        </ul>
-      );
-    }
-  };
-
-  const handleShowAliveOnly = () => {
-    setShowAliveOnly((prev) => !prev);
+    setIsPopupOpen(true);
   };
 
   const handleClearSearch = () => {
@@ -153,9 +108,11 @@ function PlantList() {
 
   const sortedPlants = plants
     ? [...plants].sort((a, b) => {
-        const nameCompare = (a.name || '').localeCompare(b.name || '', undefined, {
-          sensitivity: 'base',
-        });
+        const nameCompare = (a.name || '').localeCompare(
+          b.name || '',
+          undefined,
+          { sensitivity: 'base' }
+        );
         if (nameCompare !== 0) return nameCompare;
         return Number(a.id) - Number(b.id);
       })
@@ -175,55 +132,60 @@ function PlantList() {
       })
     : null;
 
+  const getTaskSummary = (plant) => {
+    if (!plant.isAlive) return 'Not alive';
+    const count = plant.plantTasks?.length || 0;
+    if (count === 0) return 'No tasks';
+    return `${count} ${count === 1 ? 'task' : 'tasks'}`;
+  };
+
   return (
     <div className='page-div'>
       <div className='plant-list-header'>
         <h1>Plants</h1>
-
-        <div className='plant-list-controls'>
-          <h3 style={{ margin: 0 }}>Show only alive plants?</h3>
-
-          <label className='switch' style={{ marginTop: 0 }}>
-            <input
-              type='checkbox'
-              checked={showAliveOnly}
-              onChange={handleShowAliveOnly}
-            />
-            <span className='slider'>
-              <svg
-                className='slider-icon'
-                viewBox='0 0 32 32'
-                xmlns='http://www.w3.org/2000/svg'
-                aria-hidden='true'
-                role='presentation'
-              >
-                <path fill='none' d='m4 16.5 8 8 16-16'></path>
-              </svg>
-            </span>
-          </label>
-
-          <div>
-            Num of plants: {filteredPlants ? filteredPlants.length : 0}
-          </div>
-        </div>
+        <span className='plant-count-label'>
+          {filteredPlants ? filteredPlants.length : 0} plants
+        </span>
       </div>
 
       <div className='plant-search-bar'>
-        <input
-          type='text'
-          className='plant-search-input'
-          placeholder='Search by plant name or origin...'
-          aria-label='Search by plant name or origin'
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
+        <div className='plant-search-input-wrap'>
+          <input
+            type='text'
+            className='plant-search-input'
+            placeholder='Search name or origin'
+            aria-label='Search by plant name or origin'
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button
+              type='button'
+              className='plant-search-x-btn'
+              aria-label='Clear search text'
+              onClick={() => setSearchQuery('')}
+            >
+              ×
+            </button>
+          )}
+        </div>
+
+        <label className='alive-filter-box'>
+          <input
+            type='checkbox'
+            checked={showAliveOnly}
+            onChange={() => setShowAliveOnly((prev) => !prev)}
+          />
+          <span>Alive only</span>
+        </label>
+
         <button
           type='button'
           className='plant-clear-search-btn'
           onClick={handleClearSearch}
           disabled={!searchQuery && !showAliveOnly}
         >
-          Clear search
+          Reset filters
         </button>
       </div>
 
@@ -244,217 +206,105 @@ function PlantList() {
           <p>No matching plants</p>
         </div>
       ) : (
-        <ul>
+        <div className='plants-grid'>
           {filteredPlants.map((plant) => (
-            <div className='container-plant' key={plant.id}>
-              <div>
-                <p className='plant-id'>{plant.id}</p>
-                <img
-                  src={pathToUploads + plant.imageFile}
+            <article className='plant-grid-card' key={plant.id}>
+              <button
+                type='button'
+                className='plant-card-media-link plant-card-media-btn'
+                onClick={() => setDetailPlant(plant)}
+                aria-label={`View details for ${plant.name}`}
+              >
+                <MediaImage
+                  imageFile={plant.imageFile}
                   alt={plant.name}
-                  width={250}
-                  height={350}
-                  className='img-plant'
+                  width={320}
+                  height={200}
+                  label='No plant photo'
+                  className='plant-card-img'
                 />
-                {isLoggedIn ? (
-                  <div className='admin-functions'>
-                    <div
-                      role='button'
-                      tabIndex={0}
-                      aria-label={`Edit ${plant.name}`}
-                      onClick={() => {
-                        handlePlantEdit(plant.id);
-                      }}
-                    >
-                      🖊️
-                    </div>
-                    <div
-                      role='button'
-                      tabIndex={0}
-                      aria-label={`Delete ${plant.name}`}
-                      onClick={() => {
-                        requestPlantDelete(plant);
-                      }}
-                    >
-                      🗑️
-                    </div>
-                  </div>
-                ) : (
-                  <div></div>
-                )}
+              </button>
+
+              <div className='plant-card-heading'>
+                <span className='plant-card-id'>#{plant.id}</span>
+                <button
+                  type='button'
+                  className='plant-card-title-btn'
+                  onClick={() => setDetailPlant(plant)}
+                >
+                  <h2 className='plant-card-title'>{plant.name}</h2>
+                </button>
+                <div className='plant-card-origin'>{plant.origin}</div>
               </div>
-              <div className='plant-details'>
-                <div className='plant-shortinfo'>
-                  <Link to={`/plants/${plant.id}`}>
-                    <h2>{plant.name}</h2>
-                  </Link>
-                  <div className='plant-emojis'>
-                    {plant.hardiness == 'HARDY' ||
-                    plant.hardiness == 'PARTIALLY_HARDY' ? (
-                      <img
-                        src={SnowflakeIcon}
-                        alt='Snowflake'
-                        width={40}
-                        height={40}
-                        className='snowflake'
-                      />
-                    ) : (
-                      <img
-                        src={NoSlowFlakeIcon}
-                        alt='Snowflake'
-                        width={40}
-                        height={40}
-                        className='snowflake'
-                      />
-                    )}
-                    {plant.ideal_location == 'FULL_SUN' ? (
-                      <img src={SunIcon} alt='Sun' width={50} height={50} />
-                    ) : plant.ideal_location == 'INDIRECT_SUN' ? (
-                      <img
-                        src={SunCloudIcon}
-                        alt='Clouds'
-                        width={50}
-                        height={50}
-                      />
-                    ) : (
-                      <img
-                        src={CloudIcon}
-                        alt='Clouds'
-                        width={50}
-                        height={50}
-                      />
-                    )}
-                    {plant.perennial ? (
-                      <img
-                        src={PerennialIcon}
-                        alt='Clouds'
-                        width={35}
-                        height={35}
-                        className='perennial-icon'
-                      />
-                    ) : (
-                      <img
-                        src={NotPerennialIcon}
-                        alt='Clouds'
-                        width={35}
-                        height={35}
-                        className='perennial-icon'
-                      />
-                    )}
-                    {plant.isAlive ? (
-                      <></>
-                    ) : (
-                      <img
-                        src={GraveIcon}
-                        alt='grave'
-                        width={35}
-                        height={38}
-                        className='perennial-icon'
-                        style={{ paddingLeft: '5px' }}
-                      />
-                    )}
-                  </div>
-                </div>
 
-                <hr />
-                <div>
-                  🌿 <u className='space'>Origin:</u> {plant.origin}
+              <div className='plant-card-meta'>
+                <div className='plant-card-meta-row'>
+                  <span>Light</span>
+                  <strong>{formatEnum(plant.ideal_location)}</strong>
                 </div>
-                <div>
-                  🌿 <u className='space'>Hardiness:</u>{' '}
-                  {plant.hardiness.replace('_', ' ').toLowerCase()} -{' '}
-                  {plant.hardiness_info}
+                <div className='plant-card-meta-row'>
+                  <span>Soil</span>
+                  <strong>{formatEnum(plant.soil_type)}</strong>
                 </div>
-                <div>
-                  🌿 <u className='space'>Ideal location:</u>{' '}
-                  {plant.ideal_location.replace('_', ' ').toLowerCase()}
+                <div className='plant-card-meta-row'>
+                  <span>Tasks</span>
+                  <strong>{getTaskSummary(plant)}</strong>
                 </div>
-                <div>
-                  🌿 <u className='space'>Soil type:</u>{' '}
-                  {plant.soil_type.replace('_', ' ').toLowerCase()}
-                </div>
-                <div>
-                  🌿 <u className='space'>Perennial:</u>{' '}
-                  {plant.perennial ? 'Yes' : 'No'}
-                </div>
-                {plant.featureList.length > 0 && (
-                  <div>
-                    🌿 <u className='space'>Features:</u>{' '}
-                    {plant.featureList
-                      .join(', ')
-                      .replaceAll('_', ' ')
-                      .toLowerCase()}
-                  </div>
-                )}
-                <div>
-                  🌿 <u className='space'>Ideal placement:</u>{' '}
-                  {plant.ideal_placement.replace('_', ' ').toLowerCase()}
-                </div>
-                <div>
-                  🌿 <u className='space'>Propagation:</u> {plant.propagation}
-                </div>
-                {plant.companionPlants && plant.companionPlants.length > 0 && (
-                  <div>
-                    🌿 <u className='space'>Companion plants:</u>{' '}
-                    {getCompanionList(plant.companionPlants)}
-                  </div>
-                )}
-                {plant.uses.length > 0 && (
-                  <div>
-                    🌿 <u className='space'>Uses:</u>
-                    <ul>
-                      {plant.uses.map((use, index) => (
-                        <li key={index}>{use}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {plant.commonPests.length > 0 && (
-                  <div>
-                    🌿 <u className='space'>Common pests:</u>
-                    {generateCommonPestList(plant.commonPests)}
-                  </div>
-                )}
-
-                {plant.plantTasks.length > 0 && (
-                  <div>
-                    🌿 <u className='space'>Plant tasks:</u>
-                    <ul>
-                      {relevantTaskObject[plant.id]?.relevantTasks.map((task) =>
-                        task.plantTasks
-                          ?.filter((pt) => pt.plantId === plant.id)
-                          .map((pt, index) => (
-                            <Link to={`/tasks/${task.id}`}>
-                              <li key={`${task.id}-${index}`}>
-                                {task.name}: {pt.todo}
-                              </li>
-                            </Link>
-                          ))
-                      )}
-                    </ul>
-                  </div>
-                )}
-
-                {plant.extraInfo?.length > 0 && (
-                  <div>
-                    🌿 <u className='space'>Extra info:</u>
-                    {plant.extraInfo}
-                  </div>
-                )}
               </div>
-            </div>
+
+              <button
+                type='button'
+                className='plant-card-details-link'
+                onClick={() => setDetailPlant(plant)}
+              >
+                View details →
+              </button>
+
+              {isLoggedIn && (
+                <div className='admin-functions plant-card-actions'>
+                  <button
+                    type='button'
+                    className='card-action-btn retro-btn-outline'
+                    aria-label={`Edit ${plant.name}`}
+                    onClick={() => handlePlantEdit(plant.id)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type='button'
+                    className='card-action-btn'
+                    aria-label={`Delete ${plant.name}`}
+                    onClick={() => requestPlantDelete(plant)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              )}
+            </article>
           ))}
-          {isPopupOpen && (
-            <Popup
-              plantData={chosenPlant}
-              onClose={closePopup}
-              allPlantsData={plants}
-              allPestsData={pests}
-              plantRelevantTasks={relevantTaskObject[chosenPlant.id]}
-              allTasksData={tasks}
-            />
-          )}
-        </ul>
+        </div>
+      )}
+
+      {detailPlant && (
+        <PlantDetailModal
+          plant={detailPlant}
+          allPlants={plants}
+          allPests={pests}
+          relevantTasks={relevantTaskObject[detailPlant.id]?.relevantTasks}
+          onClose={() => setDetailPlant(null)}
+          onEdit={isLoggedIn ? handlePlantEdit : null}
+        />
+      )}
+
+      {isPopupOpen && (
+        <Popup
+          plantData={chosenPlant}
+          onClose={closePopup}
+          allPlantsData={plants}
+          allPestsData={pests}
+          plantRelevantTasks={relevantTaskObject[chosenPlant.id]}
+          allTasksData={tasks}
+        />
       )}
 
       <ConfirmModal

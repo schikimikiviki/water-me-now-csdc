@@ -22,6 +22,7 @@ function Admin() {
   const [message, setMessage] = useState('');
   const { isLoggedIn, setLoggedIn } = useAuth();
   const [formKey, setFormKey] = useState(0);
+  const [activeAddTab, setActiveAddTab] = useState('plant');
   const [isMobile, setIsMobile] = useState(false);
   const [postCompleted, setIsPostCompleted] = useState(false);
 
@@ -476,218 +477,290 @@ function Admin() {
   return (
     <div className='page-div'>
       {!isLoggedIn ? (
-        <div>
-          <h1>Login</h1>
+        <div className='auth-page'>
+          <div className='auth-card'>
+            <h1>Log in</h1>
 
-          {warning.length > 0 && (
-            <div id='warning'>
-              <b>{warning}</b>
-            </div>
-          )}
+            {warning.length > 0 && (
+              <div id='warning' role='alert'>
+                {warning}
+              </div>
+            )}
 
-          <form novalidate onSubmit={handleLogin} role='form'>
-            <input
-              type='text'
-              id='username'
-              name='username'
-              placeholder='Enter your Username'
-              value={username}
-              onChange={handleUserNameChange}
-              required
-            />
-            <input
-              type='password'
-              id='password'
-              name='password'
-              placeholder='Enter your Password'
-              value={password}
-              onChange={handlePasswordChange}
-              required
-            />
-            <br /> <br />
-            <button type='submit'>Login</button>
-          </form>
-          <p style={{ marginTop: '16px' }}>
-            Don&apos;t have an account yet?{' '}
-            <Link to='/register' style={{ textDecoration: 'underline' }}>
-              Register here
-            </Link>
-          </p>
+            <form
+              className='auth-form'
+              noValidate
+              onSubmit={handleLogin}
+              role='form'
+            >
+              <div className='auth-field'>
+                <label htmlFor='username'>E-mail address</label>
+                <input
+                  type='email'
+                  id='username'
+                  name='username'
+                  placeholder='you@example.com'
+                  value={username}
+                  onChange={handleUserNameChange}
+                  required
+                />
+              </div>
+              <div className='auth-field'>
+                <label htmlFor='password'>Password</label>
+                <input
+                  type='password'
+                  id='password'
+                  name='password'
+                  placeholder='Enter your password'
+                  value={password}
+                  onChange={handlePasswordChange}
+                  required
+                />
+              </div>
+              <button type='submit' className='auth-submit-btn'>
+                Log in
+              </button>
+            </form>
+            <p className='auth-switch-link'>
+              Don&apos;t have an account yet?{' '}
+              <Link to='/register'>Register here</Link>
+            </p>
+          </div>
         </div>
       ) : (
         <div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-            }}
-          >
-            <h1>Hello, admin!</h1>
+          <div className='add-page-header'>
+            <h1>Add New</h1>
             <DatabaseButton />
           </div>
 
-          <div style={{ display: 'flex', gap: '20px' }}>
-            <div className='post-box'>
-              <div className='message-container'>
-                {message.length > 0 && (
-                  <div
-                    className={`message ${
-                      message.length > 0 ? 'fade-in' : 'fade-out'
-                    }`}
-                  >
-                    {message}
-                  </div>
-                )}
-              </div>
-              <h2>✨ Add a new plant ✨</h2>
+          <div className='add-tabs' role='tablist' aria-label='Choose what to add'>
+            <button
+              type='button'
+              role='tab'
+              aria-selected={activeAddTab === 'plant'}
+              className={`add-tab-btn ${
+                activeAddTab === 'plant' ? 'add-tab-plant-active' : ''
+              }`}
+              onClick={() => setActiveAddTab('plant')}
+            >
+              Add Plant
+            </button>
+            <button
+              type='button'
+              role='tab'
+              aria-selected={activeAddTab === 'task'}
+              className={`add-tab-btn ${
+                activeAddTab === 'task' ? 'add-tab-task-active' : ''
+              }`}
+              onClick={() => setActiveAddTab('task')}
+            >
+              Add Task
+            </button>
+            <button
+              type='button'
+              role='tab'
+              aria-selected={activeAddTab === 'pest'}
+              className={`add-tab-btn ${
+                activeAddTab === 'pest' ? 'add-tab-pest-active' : ''
+              }`}
+              onClick={() => setActiveAddTab('pest')}
+            >
+              Add Pest
+            </button>
+          </div>
 
-              <form className='form-add' onSubmit={handleAddPlant} role='form'>
-                <input
-                  type='text'
-                  id='plantName'
-                  name='plantName'
-                  placeholder='Enter a plant name'
-                  value={plantName}
-                  onChange={handlePlantNameChange}
-                  required
-                />
-                <input
-                  type='text'
-                  id='origin'
-                  name='origin'
-                  placeholder='Enter a plant origin'
-                  value={origin}
-                  onChange={handlePlantOriginChange}
-                  required
-                />
-                <p>Choose a default image</p>
-                <UploadImage
-                  id='upload1'
-                  onUploadImage={handleUpload}
-                  postCompleted={postCompleted}
-                />
-                <hr className='hr-styled' />
-                <p>Add more photos</p>
-                <Gallery
-                  reset={reset}
-                  sendToParent={handleGalleryUpload}
-                  existingImages={0}
-                />
-                <hr className='hr-styled' />
-                <label htmlFor='hardiness'>Choose hardiness:</label>
-                <select
-                  value={hardiness}
-                  onChange={handleHardinessChange}
-                  name='hardiness'
-                  id='hardiness'
-                >
-                  <option value='FULLY_HARDY'>Fully hardy</option>
-                  <option value='PARTIALLY_HARDY'>Partially hardy</option>
-                  <option value='NOT_HARDY'>Not hardy</option>
-                </select>
-                <input
-                  type='text'
-                  id='hardinessInfo'
-                  name='hardinessInfo'
-                  onChange={handleHardinessInfoChange}
-                  required
-                  placeholder='Enter hardiness info'
-                  value={hardinessInfo}
-                />
-                <hr className='hr-styled' />
-                <label htmlFor='idealLocation'>Choose ideal location:</label>
-                <select
-                  value={idealLocation}
-                  onChange={handleIdealLocationChange}
-                  name='idealLocation'
-                  id='idealLocation'
-                >
-                  <option value='FULL_SUN'>Full Sun</option>
-                  <option value='INDIRECT_SUN'>Indirect Sun</option>
-                  <option value='SHADOW'>Shadow</option>
-                </select>
-                <label htmlFor='soilType'>Choose soil type:</label>
-                <select
-                  value={soilType}
-                  onChange={handleSoilTypeChange}
-                  name='soilType'
-                  id='soilType'
-                >
-                  <option value='CULTIVATION_SOIL'>Cultivation soil</option>
-                  <option value='PALM_SOIL'>Palm soil</option>
-                  <option value='POTTING_SOIL'>Potting soil</option>
-                  <option value='CACTUS_SOIL'>Cactus soil</option>
-                  <option value='RHODODENDRON_SOIL'>Rhododendron soil</option>
-                  <option value='CITRUS_SOIL'>Citrus soil</option>
-                  <option value='ORCHID_SOIL'>Orchid soil</option>
-                  <option value='TOMATO_SOIL'>Tomato soil</option>
-                  <option value='COMPOST'>Compost</option>
-                  <option value='SANDY_MIX'>Sandy mix</option>
-                  <option value='POTTING_MIX'>Potting mix</option>
-                </select>
-                <label htmlFor='perennial'>Choose perennial type:</label>
-                <select
-                  value={perennial}
-                  onChange={handlePerennialChange}
-                  name='perennial'
-                  id='perennial'
-                >
-                  <option value='true'>yes</option>
-                  <option value='false'>no</option>
-                </select>
-                <hr className='hr-styled' />
-                <label>Choose features:</label>
-                <div className='feature-checkboxes'>
-                  {[
-                    'CLIMBING_HABIT',
-                    'FRAGRANT',
-                    'LOW_MAINTENANCE',
-                    'EASY_TO_PROPAGATE',
-                    'DROUGHT_TOLERANT',
-                    'FAST_GROWER',
-                    'EDIBLE',
-                    'PET_FRIENDLY',
-                  ].map((feature) => (
-                    <div key={feature}>
-                      <input
-                        type='checkbox'
-                        id={feature}
-                        value={feature}
-                        checked={features.includes(feature)}
-                        onChange={handleCheckboxChange}
-                      />
-                      <label htmlFor={feature}>
-                        {feature
-                          .replace(/_/g, ' ')
-                          .toLowerCase()
-                          .replace(/^\w|\s\w/g, (c) => c.toUpperCase())}
-                      </label>
+          <div className='add-panel'>
+            <div
+              className={`add-panel-header ${
+                activeAddTab === 'task'
+                  ? 'add-panel-header-task'
+                  : activeAddTab === 'pest'
+                  ? 'add-panel-header-pest'
+                  : 'add-panel-header-plant'
+              }`}
+            >
+              <h2>
+                {activeAddTab === 'plant'
+                  ? 'Add a new plant'
+                  : activeAddTab === 'task'
+                  ? 'Add a new task'
+                  : 'Add a new pest'}
+              </h2>
+            </div>
+
+            <div className='add-panel-body'>
+              {activeAddTab === 'plant' && (
+                <div className='post-box-clean'>
+                  {message.length > 0 && (
+                    <div className='message-container'>
+                      <div className='message'>{message}</div>
                     </div>
-                  ))}
-                </div>
-                <hr className='hr-styled' />
-                <label htmlFor='idealPlacement'>Choose ideal placement:</label>
-                <select
-                  value={idealPlacement}
-                  onChange={handleIdealPlacementChange}
-                  name='idealPlacement'
-                  id='idealPlacement'
-                >
-                  <option value='INDOORS'>Indoors</option>
-                  <option value='OUTDOORS'>Outdoors</option>
-                  <option value='INDOORS_AND_OUTDOORS'>
-                    Indoors and outdoors
-                  </option>
-                </select>
-                <input
-                  type='text'
-                  id='propagation'
-                  name='propagation'
-                  placeholder='Enter propagation instructions'
-                  value={propagation}
-                  onChange={handlePropagationChange}
-                  required
-                />
+                  )}
+
+                  <form className='form-add form-add-grid' onSubmit={handleAddPlant} role='form'>
+                    <div className='form-add-col'>
+                      <label htmlFor='plantName'>Plant name *</label>
+                      <input
+                        type='text'
+                        id='plantName'
+                        name='plantName'
+                        placeholder='Enter a plant name'
+                        value={plantName}
+                        onChange={handlePlantNameChange}
+                        required
+                      />
+                      <label htmlFor='origin'>Origin *</label>
+                      <input
+                        type='text'
+                        id='origin'
+                        name='origin'
+                        placeholder='Enter a plant origin'
+                        value={origin}
+                        onChange={handlePlantOriginChange}
+                        required
+                      />
+                      <p>Choose a default image</p>
+                      <UploadImage
+                        id='upload1'
+                        onUploadImage={handleUpload}
+                        postCompleted={postCompleted}
+                      />
+                      <hr className='hr-styled' />
+                      <p>Add more photos</p>
+                      <Gallery
+                        reset={reset}
+                        sendToParent={handleGalleryUpload}
+                        existingImages={0}
+                      />
+                      <hr className='hr-styled' />
+                      <label htmlFor='hardiness'>Choose hardiness:</label>
+                      <select
+                        value={hardiness}
+                        onChange={handleHardinessChange}
+                        name='hardiness'
+                        id='hardiness'
+                        required
+                      >
+                        <option value=''>-- select --</option>
+                        <option value='FULLY_HARDY'>Fully hardy</option>
+                        <option value='PARTIALLY_HARDY'>Partially hardy</option>
+                        <option value='NOT_HARDY'>Not hardy</option>
+                      </select>
+                      <input
+                        type='text'
+                        id='hardinessInfo'
+                        name='hardinessInfo'
+                        onChange={handleHardinessInfoChange}
+                        required
+                        placeholder='Enter hardiness info'
+                        value={hardinessInfo}
+                      />
+                      <hr className='hr-styled' />
+                      <label htmlFor='idealLocation'>Choose ideal location:</label>
+                      <select
+                        value={idealLocation}
+                        onChange={handleIdealLocationChange}
+                        name='idealLocation'
+                        id='idealLocation'
+                        required
+                      >
+                        <option value=''>-- select --</option>
+                        <option value='FULL_SUN'>Full Sun</option>
+                        <option value='INDIRECT_SUN'>Indirect Sun</option>
+                        <option value='SHADOW'>Shadow</option>
+                      </select>
+                      <label htmlFor='soilType'>Choose soil type:</label>
+                      <select
+                        value={soilType}
+                        onChange={handleSoilTypeChange}
+                        name='soilType'
+                        id='soilType'
+                        required
+                      >
+                        <option value=''>-- select --</option>
+                        <option value='CULTIVATION_SOIL'>Cultivation soil</option>
+                        <option value='PALM_SOIL'>Palm soil</option>
+                        <option value='POTTING_SOIL'>Potting soil</option>
+                        <option value='CACTUS_SOIL'>Cactus soil</option>
+                        <option value='RHODODENDRON_SOIL'>Rhododendron soil</option>
+                        <option value='CITRUS_SOIL'>Citrus soil</option>
+                        <option value='ORCHID_SOIL'>Orchid soil</option>
+                        <option value='TOMATO_SOIL'>Tomato soil</option>
+                        <option value='COMPOST'>Compost</option>
+                        <option value='SANDY_MIX'>Sandy mix</option>
+                        <option value='POTTING_MIX'>Potting mix</option>
+                      </select>
+                      <label htmlFor='perennial'>Choose perennial type:</label>
+                      <select
+                        value={perennial}
+                        onChange={handlePerennialChange}
+                        name='perennial'
+                        id='perennial'
+                        required
+                      >
+                        <option value=''>-- select --</option>
+                        <option value='true'>yes</option>
+                        <option value='false'>no</option>
+                      </select>
+                      <hr className='hr-styled' />
+                      <label>Choose features:</label>
+                      <div className='feature-checkboxes'>
+                        {[
+                          'CLIMBING_HABIT',
+                          'FRAGRANT',
+                          'LOW_MAINTENANCE',
+                          'EASY_TO_PROPAGATE',
+                          'DROUGHT_TOLERANT',
+                          'FAST_GROWER',
+                          'EDIBLE',
+                          'PET_FRIENDLY',
+                        ].map((feature) => (
+                          <div key={feature}>
+                            <input
+                              type='checkbox'
+                              id={feature}
+                              value={feature}
+                              checked={features.includes(feature)}
+                              onChange={handleCheckboxChange}
+                            />
+                            <label htmlFor={feature}>
+                              {feature
+                                .replace(/_/g, ' ')
+                                .toLowerCase()
+                                .replace(/^\w|\s\w/g, (c) => c.toUpperCase())}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className='form-add-col'>
+                      <label htmlFor='idealPlacement'>Choose ideal placement:</label>
+                      <select
+                        value={idealPlacement}
+                        onChange={handleIdealPlacementChange}
+                        name='idealPlacement'
+                        id='idealPlacement'
+                        required
+                      >
+                        <option value=''>-- select --</option>
+                        <option value='INDOORS'>Indoors</option>
+                        <option value='OUTDOORS'>Outdoors</option>
+                        <option value='INDOORS_AND_OUTDOORS'>
+                          Indoors and outdoors
+                        </option>
+                      </select>
+                      <label htmlFor='propagation'>Propagation *</label>
+                      <input
+                        type='text'
+                        id='propagation'
+                        name='propagation'
+                        placeholder='Enter propagation instructions'
+                        value={propagation}
+                        onChange={handlePropagationChange}
+                        required
+                      />
                 <hr className='hr-styled' />
                 <label htmlFor='companions'>Add companion plants:</label>
                 <input
@@ -786,10 +859,11 @@ function Admin() {
                   )}
                 </div>
                 <hr className='hr-styled' />
+                <label htmlFor='extraInfo'>Extra info:</label>
                 <input
                   type='text'
-                  name={extraInfo}
-                  style={{ fontSize: isMobile ? '12px' : '20px' }}
+                  id='extraInfo'
+                  name='extraInfo'
                   placeholder='Edit extra info for this plant'
                   defaultValue={''}
                   onChange={(e) => {
@@ -930,29 +1004,38 @@ function Admin() {
                       <div key={task.id}>
                         <input
                           type='checkbox'
-                          id={`task-${task.id}`}
+                          id={`pest-${task.id}`}
                           value={task.id}
                           checked={selectedPests.includes(task.id)}
                           onChange={(e) => handlePestChange(e, task.id)}
                         />
-                        <label htmlFor={`task-${task.id}`}>{task.name}</label>
+                        <label htmlFor={`pest-${task.id}`}>{task.name}</label>
                       </div>
                     ))
                   ) : (
                     <p>No pests found</p>
                   )}
                 </div>
-                <br /> <br />
-                <button style={{ marginTop: '20px' }} type='submit'>
-                  Post
-                </button>
+                    </div>
+
+                <div className='form-add-submit-row'>
+                  <button type='submit'>Save plant</button>
+                </div>
               </form>
-            </div>
-            <div className='post-box'>
-              <AddPest plantListFromParent={allPlants} />
-            </div>
-            <div className='post-box'>
-              <AddTask />
+                </div>
+              )}
+
+              {activeAddTab === 'pest' && (
+                <div className='add-single-col'>
+                  <AddPest plantListFromParent={allPlants} />
+                </div>
+              )}
+
+              {activeAddTab === 'task' && (
+                <div className='add-single-col'>
+                  <AddTask />
+                </div>
+              )}
             </div>
           </div>
         </div>

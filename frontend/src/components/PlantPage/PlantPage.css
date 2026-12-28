@@ -1,16 +1,38 @@
 .companion-list {
-  gap: 10px;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 8px;
   list-style: none;
+  padding: 0;
+  margin: 8px 0 4px;
+}
 
-  li {
-    background-color: var(--color-green);
-    padding: 15px;
-    border-radius: 20px;
-  }
+.companion-list a {
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.companion-list a:hover {
+  color: var(--surface);
+  text-decoration: underline;
+}
+
+.companion-list li {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border: 1.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  padding: 5px 12px;
+  border-radius: 0;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.companion-list li:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
 }
 
 .container-plant-page {
-  max-width: 65vw;
+  max-width: 100%;
 }

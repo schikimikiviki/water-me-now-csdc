@@ -30,69 +30,87 @@ function App() {
 
   if (isAuthLoading) {
     return (
-      <div style={{ padding: '40px', textAlign: 'center', fontSize: '1.2em' }}>
-        Loading Water Me Now...
+      <div className='app-outer'>
+        <div
+          className='app-sheet'
+          style={{ padding: '48px 24px', textAlign: 'center' }}
+        >
+          Loading WaterMeNow...
+        </div>
       </div>
     );
   }
 
   return (
-    <div>
-      <Router>
-        <Header />
-        <div className='main-div'>
-          {isLoggedIn && (
-            <Menu
-              activeItem={activeItemMenu}
-              setMenuItem={handleChangeMenuItem}
-            />
-          )}
-          <Routes>
-            <Route
-              path='/'
-              element={
-                !isLoggedIn ? (
-                  <StartPage />
-                ) : activeItemMenu === 'pests' ? (
-                  <PestList />
-                ) : activeItemMenu === 'tasks' ? (
-                  <TaskList />
-                ) : activeItemMenu === 'duework' ? (
-                  <DueWork />
-                ) : activeItemMenu === 'admin' ? (
-                  <Admin />
-                ) : (
-                  <PlantList />
-                )
-              }
-            />
+    <Router>
+      <div className='app-outer'>
+        <div className='app-sheet'>
+          <Header
+            nav={
+              isLoggedIn ? (
+                <Menu
+                  activeItem={activeItemMenu}
+                  setMenuItem={handleChangeMenuItem}
+                />
+              ) : null
+            }
+          />
+          <main className='main-div'>
+            <Routes>
+              <Route
+                path='/'
+                element={
+                  !isLoggedIn ? (
+                    <StartPage />
+                  ) : activeItemMenu === 'pests' ? (
+                    <PestList />
+                  ) : activeItemMenu === 'tasks' ? (
+                    <TaskList />
+                  ) : activeItemMenu === 'duework' ? (
+                    <DueWork />
+                  ) : activeItemMenu === 'admin' ? (
+                    <Admin />
+                  ) : (
+                    <PlantList />
+                  )
+                }
+              />
 
-            <Route
-              path='/login'
-              element={isLoggedIn ? <Navigate to='/' replace /> : <Admin />}
-            />
-            <Route
-              path='/register'
-              element={isLoggedIn ? <Navigate to='/' replace /> : <Register />}
-            />
+              <Route
+                path='/login'
+                element={isLoggedIn ? <Navigate to='/' replace /> : <Admin />}
+              />
+              <Route
+                path='/register'
+                element={
+                  isLoggedIn ? <Navigate to='/' replace /> : <Register />
+                }
+              />
 
-            <Route
-              path='/plants/:id'
-              element={isLoggedIn ? <PlantPage /> : <Navigate to='/' replace />}
-            />
-            <Route
-              path='/pests/:id'
-              element={isLoggedIn ? <PestPage /> : <Navigate to='/' replace />}
-            />
-            <Route
-              path='/tasks/:id'
-              element={isLoggedIn ? <TaskPage /> : <Navigate to='/' replace />}
-            />
-            <Route path='*' element={<Navigate to='/' replace />} />
-          </Routes>
+              <Route
+                path='/plants/:id'
+                element={
+                  isLoggedIn ? <PlantPage /> : <Navigate to='/' replace />
+                }
+              />
+              <Route
+                path='/pests/:id'
+                element={
+                  isLoggedIn ? <PestPage /> : <Navigate to='/' replace />
+                }
+              />
+              <Route
+                path='/tasks/:id'
+                element={
+                  isLoggedIn ? <TaskPage /> : <Navigate to='/' replace />
+                }
+              />
+              <Route path='*' element={<Navigate to='/' replace />} />
+            </Routes>
+          </main>
         </div>
-      </Router>
-    </div>
+      </div>
+    </Router>
   );
 }
 

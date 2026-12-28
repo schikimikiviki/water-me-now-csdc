@@ -1,12 +1,33 @@
-.main-div {
+.app-outer {
+  min-height: 100vh;
+  padding: 28px 20px;
   display: flex;
+  justify-content: center;
   align-items: flex-start;
-  width: 100%;
-  box-sizing: border-box;
 }
 
-@media (max-width: 820px) {
-  .main-div {
-    flex-direction: column;
+.app-sheet {
+  width: 100%;
+  max-width: 1120px;
+  background-color: var(--sheet-bg);
+  color: var(--ink);
+  border: 2px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(36, 55, 99, 0.14);
+  overflow: hidden;
+}
+
+.main-div {
+  width: 100%;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .app-outer {
+    padding: 10px;
+  }
+
+  .app-sheet {
+    border-radius: 12px;
   }
 }
