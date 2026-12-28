@@ -1,9 +1,17 @@
 .box-another-img {
-  /* border: 1px solid black; */
   padding: 2px;
   display: flex;
   justify-items: center;
   align-items: center;
+}
+
+.box-another-img button {
+  background-color: var(--secondary);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 1.1rem;
+  padding: 6px 16px;
 }
 
 .gallery-div {

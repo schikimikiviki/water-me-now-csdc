@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import './TaskPopup.css';
 import { patchSomethingWithId } from '../../helpers/functions';
 import UploadImage from '../UploadImage/UploadImage';
+import MediaImage from '../MediaImage/MediaImage';
 
 const TaskPopup = ({ onClose, taskData, allPlants }) => {
   const [taskName, setTaskName] = useState(taskData.name);
@@ -169,7 +170,7 @@ const TaskPopup = ({ onClose, taskData, allPlants }) => {
   return (
     <div className='popup-overlay'>
       <div className='popup'>
-        <button className='close-task' onClick={onClose}>
+        <button type='button' className='close-button' onClick={onClose}>
           X
         </button>
 
@@ -194,29 +195,59 @@ const TaskPopup = ({ onClose, taskData, allPlants }) => {
           </div>
           <div className='popup-body'>
             <div>
-              <div>Task name:</div>
+              <label htmlFor='taskName'>Task name:</label>
               <input
+                id='taskName'
                 type='text'
                 name='name'
-                style={{ fontSize: isMobile ? '12px' : '20px' }}
                 placeholder='Edit task name'
                 value={taskName}
                 onChange={handleNameChange}
               />
               <br />
               <br />
-              <div style={{ display: 'flex', gap: '10px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '16px',
+                  flexWrap: 'wrap',
+                  marginBottom: '12px',
+                }}
+              >
                 <UploadImage id='upload3' onUploadImage={handleUpload} />
-                <p>
-                  {
-                    typeof imageFile === 'string'
-                      ? imageFile // existing filename
-                      : imageFile?.name || '' // new File object
-                  }
-                </p>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                      color: 'var(--ink-muted)',
+                    }}
+                  >
+                    Current image
+                  </span>
+                  <MediaImage
+                    imageFile={imageFile}
+                    alt={taskName}
+                    width={120}
+                    height={120}
+                    label='No image'
+                    className='img-plant'
+                  />
+                </div>
               </div>
               <hr className='hr-styled' />
-              <div>Todo:</div>
+              <label htmlFor='todo'>Todo:</label>
               <input
                 type='text'
                 id='todo'
@@ -233,11 +264,13 @@ const TaskPopup = ({ onClose, taskData, allPlants }) => {
               <hr className='hr-styled' />
               <label htmlFor='isRepeated'>Is this task a repeated task ?</label>
               <select
-                value={isRepeated}
+                value={isRepeated ?? ''}
                 onChange={handleIsRepeatedChange}
                 name='isRepeated'
                 id='isRepeated'
+                required
               >
+                <option value=''>-- select --</option>
                 <option value='true'>yes</option>
                 <option value='false'>no</option>
               </select>
@@ -245,11 +278,13 @@ const TaskPopup = ({ onClose, taskData, allPlants }) => {
               <hr className='hr-styled' />
               <label htmlFor='repetition'>Choose repetition cycle:</label>
               <select
-                value={repetition}
+                value={repetition ?? ''}
                 onChange={handleRepetitionChange}
                 name='repetition'
                 id='repetition'
+                required
               >
+                <option value=''>-- select --</option>
                 <option value='WEEKLY'>Weekly</option>
                 <option value='DAILY'>Daily</option>
                 <option value='MONTHLY'>Monthly</option>
@@ -257,7 +292,7 @@ const TaskPopup = ({ onClose, taskData, allPlants }) => {
               </select>
 
               <hr className='hr-styled' />
-              <p htmlFor='companions'>Add plants for this task:</p>
+              <label htmlFor='companions'>Add plants for this task:</label>
 
               <input
                 type='text'
@@ -276,12 +311,16 @@ const TaskPopup = ({ onClose, taskData, allPlants }) => {
               <ul>
                 {relatedPlants.map((plant, index) => (
                   <li key={index}>
-                    {plant.name}
+                    <span className='popup-plant-name'>{plant.name}</span>
                     <input
+                      type='text'
+                      className='popup-plant-todo-input'
                       value={plantTodos[plant.id] || ''}
                       onChange={(e) => addTodoForPlant(e, plant.id)}
+                      placeholder='Todo for this plant...'
                     />
                     <button
+                      type='button'
                       className='remove-button'
                       onClick={() => removeCompanionPlant(index)}
                     >

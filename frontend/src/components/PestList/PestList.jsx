@@ -3,25 +3,26 @@ import { useState, useEffect } from 'react';
 import { getRequest, deleteSomethingWithId } from '../../helpers/functions';
 import { useAuth } from '../../AuthContext.jsx';
 import PestPopup from '../PestPopup/PestPopup';
+import PestDetailModal from '../PestDetailModal/PestDetailModal';
 import ConfirmModal from '../ConfirmModal/ConfirmModal';
-import { Link } from 'react-router-dom';
-import { pathToUploads } from '../../helpers/constants';
+import MediaImage from '../MediaImage/MediaImage';
 
 function PestList() {
   const [pests, setPests] = useState(null);
   const { isLoggedIn } = useAuth();
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [chosenPest, setChosenPest] = useState();
+  const [detailPest, setDetailPest] = useState(null);
   const [plants, setPlants] = useState([]);
   const [pestToDelete, setPestToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
   const fetchData = async () => {
-    let pestsRes = await getRequest('pests');
+    const pestsRes = await getRequest('pests');
     setPests(Array.isArray(pestsRes) ? pestsRes : []);
 
-    let plantsRes = await getRequest('plants');
+    const plantsRes = await getRequest('plants');
     setPlants(Array.isArray(plantsRes) ? plantsRes : []);
   };
 
@@ -62,19 +63,14 @@ function PestList() {
     }
   };
 
-  const openPopup = () => {
-    setIsPopupOpen(true);
-  };
-
   const closePopup = () => {
     setIsPopupOpen(false);
     fetchData();
   };
 
   const handlePestEdit = (id) => {
-    console.log('Editing pest with id', id);
     setChosenPest(pests.find((pest) => pest.id === id));
-    openPopup();
+    setIsPopupOpen(true);
   };
 
   const getLinkedPlantNames = (pest) => {
@@ -84,36 +80,18 @@ function PestList() {
       .filter(Boolean);
   };
 
-  const generateSusceptiblePlants = (plantIds) => {
-    if (!plants || plants.length === 0) return null;
-
-    return plantIds.map((id) => {
-      const plant = plants.find((plant) => plant.id == id);
-      if (!plant) return null;
-
-      return (
-        <div className='plant-div' key={id}>
-          <div className='inner-plant'>
-            <div className='plant-name'>
-              <ul>
-                <Link to={`/plants/${plant.id}`}>
-                  <li>{plant.name}</li>
-                </Link>
-              </ul>
-            </div>
-          </div>
-        </div>
-      );
-    });
-  };
-
   const linkedNamesForDelete = pestToDelete
     ? getLinkedPlantNames(pestToDelete)
     : [];
 
   return (
     <div className='page-div'>
-      <h1>Pests</h1>
+      <div className='plant-list-header' style={{ marginBottom: '24px' }}>
+        <h1>Common Pests</h1>
+        <span className='plant-count-label'>
+          {pests ? pests.length : 0} pests
+        </span>
+      </div>
 
       {deleteError && (
         <div className='list-error-banner' role='alert'>
@@ -128,83 +106,99 @@ function PestList() {
           <p>No pests recorded yet.</p>
         </div>
       ) : (
-        <ul>
-          {pests.map((pest) => (
-            <div className='container-pest' key={pest.id}>
-              <p className='pest-id'>{pest.id}</p>
-              <div>
-                <img
-                  src={pathToUploads + pest.imageFile}
-                  alt={pest.name}
-                  width={250}
-                  height={350}
-                  className='img-pest'
-                />
-                {isLoggedIn ? (
-                  <div className='admin-functions'>
-                    <div
-                      role='button'
-                      tabIndex={0}
+        <div className='pests-grid'>
+          {pests.map((pest) => {
+            const linkedCount = getLinkedPlantNames(pest).length;
+            return (
+              <article className='pest-grid-card' key={pest.id}>
+                <div className='pest-card-top-strip'>
+                  <span className='plant-id'>#{pest.id}</span>
+                  <span className='pest-count-tag'>
+                    {linkedCount > 0
+                      ? `${linkedCount} ${
+                          linkedCount === 1 ? 'plant' : 'plants'
+                        }`
+                      : 'No links'}
+                  </span>
+                </div>
+
+                <button
+                  type='button'
+                  className='plant-card-media-link plant-card-media-btn'
+                  onClick={() => setDetailPest(pest)}
+                  aria-label={`View details for ${pest.name}`}
+                >
+                  <MediaImage
+                    imageFile={pest.imageFile}
+                    alt={pest.name}
+                    width={320}
+                    height={180}
+                    label='No pest photo'
+                    className='plant-card-img'
+                  />
+                </button>
+
+                <div className='plant-card-heading'>
+                  <button
+                    type='button'
+                    className='plant-card-title-btn'
+                    onClick={() => setDetailPest(pest)}
+                  >
+                    <h2 className='plant-card-title'>{pest.name}</h2>
+                  </button>
+                  <div className='task-card-todo'>{pest.todo}</div>
+                </div>
+
+                <button
+                  type='button'
+                  className='plant-card-details-link'
+                  onClick={() => setDetailPest(pest)}
+                >
+                  View details →
+                </button>
+
+                {isLoggedIn && (
+                  <div className='admin-functions plant-card-actions'>
+                    <button
+                      type='button'
+                      className='card-action-btn retro-btn-outline'
                       aria-label={`Edit ${pest.name}`}
-                      onClick={() => {
-                        handlePestEdit(pest.id);
-                      }}
+                      onClick={() => handlePestEdit(pest.id)}
                     >
-                      🖊️
-                    </div>
-                    <div
-                      role='button'
-                      tabIndex={0}
+                      Edit
+                    </button>
+                    <button
+                      type='button'
+                      className='card-action-btn'
                       aria-label={`Delete ${pest.name}`}
-                      onClick={() => {
-                        requestPestDelete(pest);
-                      }}
+                      onClick={() => requestPestDelete(pest)}
                     >
-                      🗑️
-                    </div>
+                      Delete
+                    </button>
                   </div>
-                ) : (
-                  <div></div>
                 )}
-              </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
-              <div className='pest-details'>
-                <div className='pest-shortinfo'>
-                  <Link to={`/pests/${pest.id}`}>
-                    <h2>{pest.name}</h2>
-                  </Link>
-                </div>
+      {detailPest && (
+        <PestDetailModal
+          pest={detailPest}
+          plants={plants}
+          onClose={() => setDetailPest(null)}
+          onEdit={isLoggedIn ? handlePestEdit : null}
+        />
+      )}
 
-                <hr />
-                <div>
-                  <p>
-                    <u>Todo when this pest occurs</u>: {pest.todo}
-                  </p>
-                </div>
-                <div>
-                  <p>
-                    <u>Susceptible plants: </u>
-                  </p>
-                  <div>
-                    {pest.plantList && pest.plantList.length > 0 ? (
-                      generateSusceptiblePlants(pest.plantList)
-                    ) : (
-                      <div>No susceptible plants</div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-          {isPopupOpen && (
-            <PestPopup
-              pestData={chosenPest}
-              onClose={closePopup}
-              allPestsData={pests}
-              allPlantsData={plants}
-            />
-          )}
-        </ul>
+      {isPopupOpen && (
+        <PestPopup
+          pestData={chosenPest}
+          onClose={closePopup}
+          allPestsData={pests}
+          allPlantsData={plants}
+        />
       )}
 
       <ConfirmModal

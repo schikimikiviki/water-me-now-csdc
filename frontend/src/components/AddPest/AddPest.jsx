@@ -113,72 +113,86 @@ function AddPest({ plantListFromParent }) {
 
   return (
     <div>
-      <div className='message-container'>
-        {message.length > 0 && (
-          <div
-            className={`message ${message.length > 0 ? 'fade-in' : 'fade-out'}`}
-          >
-            {message}
-          </div>
-        )}
-      </div>
-      <h2>✨ Add a new pest ✨</h2>
+      {message.length > 0 && (
+        <div className='message-container'>
+          <div className='message fade-in'>{message}</div>
+        </div>
+      )}
 
-      <form className='form-add' onSubmit={handleAddPest} role='form'>
-        <input
-          type='text'
-          id='pestName'
-          name='pestName'
-          placeholder='Enter a pest name'
-          value={pestName}
-          onChange={handlePestNameChange}
-          required
-        />
-        <UploadImage
-          id='upload3'
-          onUploadImage={handleUpload}
-          postCompleted={postCompleted}
-        />
-        <hr className='hr-styled' />
-        <input
-          type='text'
-          id='todo'
-          name='todo'
-          placeholder='Enter a todo'
-          value={todo}
-          onChange={handleTodoChange}
-          required
-        />
-        <label htmlFor='companions'>Add susceptible plants:</label>
-        <input
-          type='text'
-          list='plant-suggestions'
-          value={plantInput}
-          onChange={(e) => setPlantInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && addCompanionPlant(e)}
-          placeholder='Type plant name...'
-        />
-        <datalist id='plant-suggestions'>
-          {allPlants?.length > 0 &&
-            allPlants.map((plant) => (
-              <option key={plant.id} value={plant.name} />
-            ))}
-        </datalist>
-        <ul>
-          {relatedPlants.map((plant, index) => (
-            <li key={index}>
-              {plant.name}
-              <button
-                className='remove-button'
-                onClick={() => removeCompanionPlant(index)}
-              >
-                ✖
-              </button>
-            </li>
-          ))}
-        </ul>
+      <form className='form-add form-add-grid' onSubmit={handleAddPest} role='form'>
+        <div className='form-add-col'>
+          <label htmlFor='pestName'>Pest name *</label>
+          <input
+            type='text'
+            id='pestName'
+            name='pestName'
+            placeholder='Enter a pest name'
+            value={pestName}
+            onChange={handlePestNameChange}
+            required
+          />
 
-        <button type='submit'>Post</button>
+          <label htmlFor='pest-todo'>Treatment / todo *</label>
+          <input
+            type='text'
+            id='pest-todo'
+            name='todo'
+            placeholder='Enter a todo'
+            value={todo}
+            onChange={handleTodoChange}
+            required
+          />
+
+          <hr className='hr-styled' />
+          <p>Pest image (optional)</p>
+          <UploadImage
+            id='upload3'
+            onUploadImage={handleUpload}
+            postCompleted={postCompleted}
+          />
+        </div>
+
+        <div className='form-add-col'>
+          <label htmlFor='pest-susceptible'>Add susceptible plants:</label>
+          <input
+            type='text'
+            id='pest-susceptible'
+            list='plant-suggestions'
+            value={plantInput}
+            onChange={(e) => setPlantInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && addCompanionPlant(e)}
+            placeholder='Type plant name...'
+          />
+          <p className='add-field-hint'>Press Enter to add a plant to the list.</p>
+          <datalist id='plant-suggestions'>
+            {allPlants?.length > 0 &&
+              allPlants.map((plant) => (
+                <option key={plant.id} value={plant.name} />
+              ))}
+          </datalist>
+          {relatedPlants.length > 0 ? (
+            <ul className='add-tag-list'>
+              {relatedPlants.map((plant, index) => (
+                <li key={index} className='add-tag-item'>
+                  <span>{plant.name}</span>
+                  <button
+                    type='button'
+                    className='remove-button'
+                    onClick={() => removeCompanionPlant(index)}
+                  >
+                    x
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className='add-empty-list'>No susceptible plants added yet.</p>
+          )}
+        </div>
+
+        <div className='form-add-submit-row'>
+          <button type='submit'>Save pest</button>
+        </div>
       </form>
     </div>
   );

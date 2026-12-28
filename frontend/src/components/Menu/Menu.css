@@ -1,29 +1,173 @@
-.menu-div {
+.retro-header {
+  border-bottom: 1.5px solid var(--rule);
+  background-color: var(--sheet-bg);
+}
+
+.retro-header-top {
+  padding: 16px 32px;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.retro-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--accent);
+}
+
+.retro-brand:hover {
+  color: var(--accent);
+}
+
+.retro-logo-mark {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: inline-flex;
   flex-direction: column;
-  padding: 30px;
-  min-width: 240px;
-  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 2px dashed var(--ink);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.05;
 }
 
-.menu-btn-active {
-  border: 2px solid #fff;
-  background-color: var(--color-blue);
+.retro-logo-size {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
-@media (max-width: 820px) {
-  .menu-div {
-    flex-direction: row;
-    flex-wrap: wrap;
-    min-width: unset;
-    width: 100%;
-    gap: 8px;
-    padding: 10px 16px;
+.retro-logo-label {
+  font-size: 0.52rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  opacity: 0.8;
+}
+
+.retro-brand-text {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.retro-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.retro-header-btn {
+  padding: 0.45em 1em;
+  font-size: 0.75rem;
+}
+
+.pipe-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pipe-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pipe-sep {
+  color: var(--rule);
+  font-size: 0.85rem;
+  user-select: none;
+}
+
+.pipe-nav-btn {
+  background: transparent;
+  color: var(--ink-muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  box-shadow: none;
+  padding: 4px 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pipe-nav-btn:hover:not(:disabled) {
+  color: var(--ink);
+  transform: none;
+  box-shadow: none;
+}
+
+.pipe-nav-btn:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+.pipe-nav-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.retro-nav-mobile {
+  display: none;
+  border-top: 1.5px solid var(--rule);
+  padding: 10px 14px;
+}
+
+@media (max-width: 860px) {
+  .retro-header-top {
+    padding: 14px 16px;
   }
 
-  .menu-div button {
-    font-size: 1em;
-    padding: 0.45em 0.9em;
-    margin-bottom: 0;
+  .retro-nav-desktop {
+    display: none;
+  }
+
+  .retro-nav-mobile {
+    display: block;
+  }
+
+  .retro-nav-mobile .pipe-nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 16px;
+  }
+
+  .retro-nav-mobile .pipe-sep {
+    display: none;
+  }
+
+  .retro-nav-mobile .pipe-nav-btn {
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+  }
+
+  .retro-brand-text {
+    font-size: 1.2rem;
+  }
+
+  .retro-logo-mark {
+    width: 42px;
+    height: 42px;
+  }
+
+  .retro-logo-size {
+    font-size: 0.56rem;
+  }
+
+  .retro-logo-label {
+    font-size: 0.46rem;
   }
 }

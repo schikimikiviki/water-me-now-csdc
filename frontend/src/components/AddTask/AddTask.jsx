@@ -11,8 +11,8 @@ const AddTask = () => {
   const [date, setDate] = useState('');
   const [message, setMessage] = useState('');
   const [postCompleted, setIsPostCompleted] = useState(false);
-  const [isRepeated, setIsRepeated] = useState(false);
-  const [repetition, setRepetition] = useState('WEEKLY');
+  const [isRepeated, setIsRepeated] = useState('');
+  const [repetition, setRepetition] = useState('');
 
   const handleTodoChange = (e) => {
     setTodo(e.target.value);
@@ -98,74 +98,87 @@ const AddTask = () => {
 
   return (
     <div>
-      <div className='message-container'>
-        {message.length > 0 && (
-          <div
-            className={`message ${message.length > 0 ? 'fade-in' : 'fade-out'}`}
+      {message.length > 0 && (
+        <div className='message-container'>
+          <div className='message fade-in'>{message}</div>
+        </div>
+      )}
+      <form className='form-add form-add-grid' onSubmit={handleAddTask} role='form'>
+        <div className='form-add-col'>
+          <label htmlFor='task-name'>Task name *</label>
+          <input
+            type='text'
+            id='task-name'
+            name='name'
+            placeholder='Enter a task name'
+            value={name}
+            onChange={handleNameChange}
+            required
+          />
+
+          <label htmlFor='task-todo'>Todo *</label>
+          <input
+            type='text'
+            id='task-todo'
+            name='todo'
+            placeholder='Enter a todo'
+            value={todo}
+            onChange={handleTodoChange}
+            required
+          />
+
+          <hr className='hr-styled' />
+          <p>Task image (optional)</p>
+          <UploadImage
+            id='upload2'
+            onUploadImage={handleUpload}
+            postCompleted={postCompleted}
+          />
+        </div>
+
+        <div className='form-add-col'>
+          <label htmlFor='task-date'>Due date *</label>
+          <input
+            type='date'
+            id='task-date'
+            value={date}
+            onChange={handleDateChange}
+            required
+          />
+
+          <hr className='hr-styled' />
+          <label htmlFor='isRepeated'>Is this task a repeated task?</label>
+          <select
+            value={isRepeated}
+            onChange={handleIsRepeatedChange}
+            name='isRepeated'
+            id='isRepeated'
+            required
           >
-            {message}
-          </div>
-        )}
-      </div>
-      <h2> ✨ Add a new task ✨</h2>
-      <form className='form-add' onSubmit={handleAddTask} role='form'>
-        <input
-          type='text'
-          id='name'
-          name='name'
-          placeholder='Enter a task name'
-          value={name}
-          onChange={handleNameChange}
-          required
-        />
-        <UploadImage
-          id='upload2'
-          onUploadImage={handleUpload}
-          postCompleted={postCompleted}
-        />
-        <hr className='hr-styled' />
-        <input
-          type='text'
-          id='todo'
-          name='todo'
-          placeholder='Enter a todo'
-          value={todo}
-          onChange={handleTodoChange}
-          required
-        />
-        <hr className='hr-styled' />
-        <label>Select a Date 📅</label>
-        <input type='date' value={date} onChange={handleDateChange} />
+            <option value=''>-- select --</option>
+            <option value='true'>yes</option>
+            <option value='false'>no</option>
+          </select>
 
-        <hr className='hr-styled' />
-        <label htmlFor='isRepeated'>Is this task a repeated task ?</label>
-        <select
-          value={isRepeated}
-          onChange={handleIsRepeatedChange}
-          name='isRepeated'
-          id='isRepeated'
-        >
-          <option value='true'>yes</option>
-          <option value='false'>no</option>
-        </select>
+          <label htmlFor='repetition'>Choose repetition cycle:</label>
+          <select
+            value={repetition}
+            onChange={handleRepetitionChange}
+            name='repetition'
+            id='repetition'
+            required
+          >
+            <option value=''>-- select --</option>
+            <option value='WEEKLY'>Weekly</option>
+            <option value='DAILY'>Daily</option>
+            <option value='MONTHLY'>Monthly</option>
+            <option value='EVERY_QUARTER'>Every quarter</option>
+          </select>
+        </div>
 
-        <hr className='hr-styled' />
-        <label htmlFor='repetition'>Choose repetition cycle:</label>
-        <select
-          value={repetition}
-          onChange={handleRepetitionChange}
-          name='repetition'
-          id='repetition'
-        >
-          <option value='WEEKLY'>Weekly</option>
-          <option value='DAILY'>Daily</option>
-          <option value='MONTHLY'>Monthly</option>
-          <option value='EVERY_QUARTER'>Every quarter</option>
-        </select>
-        <br />
-        <br />
-        <hr className='hr-styled' />
-        <button type='submit'>Post</button>
+        <div className='form-add-submit-row'>
+          <button type='submit'>Save task</button>
+        </div>
       </form>
     </div>
   );

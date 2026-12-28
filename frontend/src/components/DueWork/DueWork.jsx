@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import {
   getRequest,
   getTaskOccurrences,
@@ -12,6 +11,8 @@ import {
   validateCompletionDate,
   formatRepetitionCycle,
 } from '../../helpers/dateUtils';
+import TaskDetailModal from '../TaskDetailModal/TaskDetailModal';
+import PlantDetailModal from '../PlantDetailModal/PlantDetailModal';
 import './DueWork.css';
 
 function DueWork() {
@@ -24,6 +25,8 @@ function DueWork() {
   const [submittingId, setSubmittingId] = useState(null);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [usingFallback, setUsingFallback] = useState(false);
+  const [detailTask, setDetailTask] = useState(null);
+  const [detailPlant, setDetailPlant] = useState(null);
 
   const loadData = async () => {
     setIsLoading(true);
@@ -234,6 +237,13 @@ function DueWork() {
     return 'due-badge due-badge-upcoming';
   };
 
+  const getCardClass = (dueStatus) => {
+    if (dueStatus === 'Overdue') return 'due-card due-card-overdue';
+    if (dueStatus === 'Due today') return 'due-card due-card-today';
+    if (dueStatus === 'Completed') return 'due-card due-card-completed';
+    return 'due-card due-card-upcoming';
+  };
+
   return (
     <div className='page-div due-work-page'>
       <div className='due-work-header'>
@@ -242,14 +252,6 @@ function DueWork() {
           Today (Europe/Vienna): <strong>{formatDateVienna(todayISO)}</strong>
         </p>
       </div>
-
-      {usingFallback && (
-        <div className='due-work-notice'>
-          Showing derived task statuses from existing tasks. Live occurrence &
-          completion endpoint wiring will be verified against the backend in
-          Issue #5.
-        </div>
-      )}
 
       {feedback.text && (
         <div
@@ -325,76 +327,104 @@ function DueWork() {
       ) : (
         <div className='due-list'>
           {visibleOccurrences.map((occ) => (
-            <div key={occ.id} className='due-card'>
-              <div className='due-card-top'>
-                <div>
-                  <h2 className='due-card-title'>
-                    <Link to={`/tasks/${occ.taskId}`}>{occ.taskName}</Link>
-                  </h2>
-                  {occ.taskType && (
-                    <span className='due-meta-chip'>{occ.taskType}</span>
-                  )}
-                  {occ.isRepeated && (
-                    <span className='due-meta-chip due-meta-repeat'>
-                      🔁{' '}
-                      {occ.repetition
-                        ? formatRepetitionCycle(occ.repetition)
-                        : 'Repeating'}
+            <div key={occ.id} className={getCardClass(occ.dueStatus)}>
+              <div className='due-card-main'>
+                <div className='due-card-top'>
+                  <div className='due-title-group'>
+                    <h2 className='due-card-title'>
+                      <button
+                        type='button'
+                        className='due-inline-link'
+                        onClick={() => {
+                          const found = tasks.find((t) => String(t.id) === String(occ.taskId));
+                          if (found) setDetailTask(found);
+                        }}
+                      >
+                        {occ.taskName}
+                      </button>
+                    </h2>
+                    <span className={getBadgeClass(occ.dueStatus)}>
+                      {occ.dueStatus}
+                    </span>
+                    {occ.isRepeated && (
+                      <span className='due-meta-chip'>
+                        {occ.repetition
+                          ? formatRepetitionCycle(occ.repetition)
+                          : 'Repeating'}
+                      </span>
+                    )}
+                    {occ.taskType && (
+                      <span className='due-meta-chip'>{occ.taskType}</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className='due-card-body'>
+                  {occ.plantId && occ.plantName ? (
+                    <button
+                      type='button'
+                      className='due-plant-tag'
+                      onClick={() => {
+                        const found = plants.find(
+                          (p) => String(p.id) === String(occ.plantId)
+                        );
+                        if (found) setDetailPlant(found);
+                      }}
+                    >
+                      {occ.plantName}
+                    </button>
+                  ) : (
+                    <span className='due-plant-tag due-plant-tag-generic'>
+                      Generic task
                     </span>
                   )}
-                </div>
-                <div className='due-badges'>
-                  <span className={getBadgeClass(occ.dueStatus)}>
-                    {occ.dueStatus}
-                  </span>
-                  <span className='due-state-pill'>
-                    {occ.state === 'COMPLETED' ? 'Completed' : 'Pending'}
+                  <span>
+                    <strong>Due:</strong> {formatDateVienna(occ.dueOn)}
                   </span>
                 </div>
+                {occ.todo && <div className='due-card-todo'>{occ.todo}</div>}
               </div>
 
-              <div className='due-card-body'>
-                <div>
-                  <strong>Plant:</strong>{' '}
-                  {occ.plantId && occ.plantName ? (
-                    <Link to={`/plants/${occ.plantId}`}>{occ.plantName}</Link>
-                  ) : (
-                    <span>Generic task (no specific plant)</span>
-                  )}
-                </div>
-                <div>
-                  <strong>Due date:</strong> {formatDateVienna(occ.dueOn)}
-                </div>
-                {occ.todo && (
-                  <div>
-                    <strong>Todo:</strong> {occ.todo}
-                  </div>
-                )}
-              </div>
-
-              {occ.state === 'PENDING' && (
+              {occ.state === 'PENDING' ? (
                 <div className='due-card-actions'>
-                  <label htmlFor={`complete-date-${occ.id}`}>
-                    Completion date:
-                  </label>
-                  <input
-                    id={`complete-date-${occ.id}`}
-                    type='date'
-                    max={todayISO}
-                    min={
-                      occ.createdOn
-                        ? String(occ.createdOn).slice(0, 10)
-                        : undefined
-                    }
-                    value={completionDates[occ.id] || todayISO}
-                    onChange={(e) =>
-                      setCompletionDates((prev) => ({
-                        ...prev,
-                        [occ.id]: e.target.value,
-                      }))
-                    }
-                    disabled={submittingId === occ.id}
-                  />
+                  <button
+                    type='button'
+                    className='due-details-btn retro-btn-outline'
+                    onClick={() => {
+                      const found = tasks.find(
+                        (t) => String(t.id) === String(occ.taskId)
+                      );
+                      if (found) setDetailTask(found);
+                    }}
+                  >
+                    Details
+                  </button>
+                  <div className='due-complete-group'>
+                    <label
+                      htmlFor={`complete-date-${occ.id}`}
+                      className='due-date-label'
+                    >
+                      Done on
+                    </label>
+                    <input
+                      id={`complete-date-${occ.id}`}
+                      type='date'
+                      max={todayISO}
+                      min={
+                        occ.createdOn
+                          ? String(occ.createdOn).slice(0, 10)
+                          : undefined
+                      }
+                      value={completionDates[occ.id] || todayISO}
+                      onChange={(e) =>
+                        setCompletionDates((prev) => ({
+                          ...prev,
+                          [occ.id]: e.target.value,
+                        }))
+                      }
+                      disabled={submittingId === occ.id}
+                    />
+                  </div>
                   <button
                     type='button'
                     className='due-complete-btn'
@@ -403,13 +433,49 @@ function DueWork() {
                   >
                     {submittingId === occ.id
                       ? 'Saving...'
-                      : 'Mark as completed'}
+                      : 'Mark completed'}
                   </button>
+                </div>
+              ) : (
+                <div className='due-card-actions'>
+                  <button
+                    type='button'
+                    className='due-details-btn retro-btn-outline'
+                    onClick={() => {
+                      const found = tasks.find(
+                        (t) => String(t.id) === String(occ.taskId)
+                      );
+                      if (found) setDetailTask(found);
+                    }}
+                  >
+                    Details
+                  </button>
+                  <span className='due-state-pill'>Completed</span>
                 </div>
               )}
             </div>
           ))}
         </div>
+      )}
+
+      {detailTask && (
+        <TaskDetailModal
+          task={detailTask}
+          plants={plants}
+          onClose={() => setDetailTask(null)}
+        />
+      )}
+
+      {detailPlant && (
+        <PlantDetailModal
+          plant={detailPlant}
+          allPlants={plants}
+          allPests={[]}
+          relevantTasks={tasks.filter((t) =>
+            t.plantTasks?.some((pt) => String(pt.plantId) === String(detailPlant.id))
+          )}
+          onClose={() => setDetailPlant(null)}
+        />
       )}
     </div>
   );

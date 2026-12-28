@@ -38,10 +38,11 @@ function DatabaseButton() {
 
   return (
     <button
+      type='button'
+      className='retro-btn-outline'
       style={{
-        margin: '40px',
-        fontSize: '18px',
-        backgroundColor: ' var(--color-yellow)',
+        fontSize: '0.76rem',
+        padding: '0.5em 1.1em',
       }}
       onClick={backendDownloadRequest}
     >
